@@ -1,3 +1,4 @@
+import { router } from 'expo-router';
 import { useEffect, useRef, useState } from 'react';
 import { Keyboard, KeyboardAvoidingView, ScrollView, StyleSheet, Text, View } from 'react-native';
 
@@ -357,6 +358,7 @@ export default function PerfilRestaurante() {
           />
 
           <Text style={[texto.pequeno, estilos.textoCentro]}>{sessao?.user?.email}</Text>
+          <Botao tipo="secundario" icone="person-outline" titulo="Conta e privacidade" onPress={() => router.push('/definicoes')} />
           <Botao tipo="secundario" icone="log-out-outline" titulo="Terminar sessão" onPress={terminarSessao} />
         </ScrollView>
       </KeyboardAvoidingView>

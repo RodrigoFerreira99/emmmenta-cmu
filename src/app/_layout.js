@@ -33,6 +33,7 @@ const LETRAS = {
 //  - sem sessão        → login
 //  - conta cliente     → separadores Início / Mapa / Conta + página do restaurante
 //  - conta restaurante → separadores Painel / Perfil + publicar menu
+//  - as duas           → "Conta e privacidade" (definicoes)
 function Navegacao() {
   const { sessao, perfil, aCarregar, erroPerfil, tentarCarregarPerfil, sair } = useAuth();
   if (aCarregar) return <Carregar />;
@@ -76,6 +77,11 @@ function Navegacao() {
       <Stack.Protected guard={eRestaurante} redirectTo={inicio}>
         <Stack.Screen name="(restaurante)" />
         <Stack.Screen name="publicar" options={{ headerShown: true, title: 'Publicar menu de hoje', headerTintColor: cores.texto }} />
+      </Stack.Protected>
+
+      {/* para os dois tipos de conta */}
+      <Stack.Protected guard={entrou} redirectTo={inicio}>
+        <Stack.Screen name="definicoes" options={{ headerShown: true, title: 'Conta e privacidade', headerTintColor: cores.texto }} />
       </Stack.Protected>
     </Stack>
   );

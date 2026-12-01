@@ -111,3 +111,19 @@ describe('favoritos guardados no telemóvel', () => {
     expect(JSON.parse(mockDisco.conteudo).sort()).toEqual(['r1', 'r2']);
   });
 });
+
+describe('limparFavoritos (ao apagar a conta)', () => {
+  test('esquece todos, no ecrã e no ficheiro', async () => {
+    mockDisco.conteudo = JSON.stringify(['r1', 'r2']);
+    await render(<EcraDeTeste />);
+    expect(await screen.findByText('favoritos: r1,r2')).toBeTruthy();
+    await act(async () => favoritos.limparFavoritos());
+    expect(screen.getByText('favoritos: nenhum')).toBeTruthy();
+    expect(mockDisco.conteudo).toBe('[]');
+  });
+
+  test('sem ficheiro guardado não cria nenhum', async () => {
+    await favoritos.limparFavoritos();
+    expect(mockDisco.conteudo).toBeNull();
+  });
+});

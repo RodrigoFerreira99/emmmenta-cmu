@@ -3,6 +3,7 @@ import { Keyboard, KeyboardAvoidingView, Pressable, ScrollView, StyleSheet, Text
 
 import { CampoComErro } from '@/components/CampoComErro';
 import { Icone } from '@/components/Icone';
+import { Privacidade } from '@/components/Privacidade';
 import { Botao, Ecra, Logo } from '@/components/ui';
 import { useAuth } from '@/context/AuthContext';
 import { TAMANHO_MINIMO_PALAVRA_PASSE, validarConta } from '@/lib/validarConta';
@@ -28,6 +29,7 @@ export default function Login() {
   const [erros, setErros] = useState({}); // um erro por campo
   const [aCarregar, setACarregar] = useState(false);
   const [mensagem, setMensagem] = useState(null); // { tipo: 'erro' | 'info', texto }
+  const [privacidadeAberta, setPrivacidadeAberta] = useState(false); // "Como tratamos os teus dados" (RNF04)
 
   // Referências aos campos, para a tecla "Seguinte" do teclado saltar para o campo seguinte.
   const campoEmail = useRef(null);
@@ -242,6 +244,9 @@ export default function Login() {
 
           <Botao titulo={tituloDoBotao} onPress={submeter} aCarregar={aCarregar} />
 
+          {/* antes de criar a conta, pode ver-se o que a app faz com os dados (RNF04) */}
+          {criar && <Ligacao titulo="Como tratamos os teus dados" onPress={() => setPrivacidadeAberta(true)} />}
+          <Privacidade visivel={privacidadeAberta} aoFechar={() => setPrivacidadeAberta(false)} />
           {modo === 'entrar' && <Ligacao titulo="Esqueci-me da palavra-passe" onPress={() => mudarModo('pedirCodigo')} />}
           {modo === 'pedirCodigo' && <Ligacao titulo="Já tenho um código" onPress={() => mudarModo('novaPalavraPasse')} />}
           {modo === 'novaPalavraPasse' && <Ligacao titulo="Pedir outro código" onPress={() => mudarModo('pedirCodigo')} />}

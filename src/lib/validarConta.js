@@ -43,3 +43,25 @@ export function validarConta({ modo, nome, email, palavraPasse, codigo }) {
 
   return erros;
 }
+
+/** "Conta e privacidade": valida o nome da conta. Devolve a mensagem de erro, ou null se estiver certo. */
+export function validarNome(nome) {
+  const limpo = (nome ?? '').trim();
+  if (!limpo) return 'Escreve o teu nome.';
+  if (limpo.length > 60) return 'O nome pode ter no máximo 60 caracteres.';
+  return null;
+}
+
+/**
+ * "Conta e privacidade": valida a mudança de palavra-passe. Devolve um objeto com uma mensagem por cada campo
+ * errado (atual, nova, repetida). Objeto vazio = tudo certo. Se a atual está mesmo certa, só o servidor sabe.
+ */
+export function validarMudancaDePalavraPasse({ atual, nova, repetida }) {
+  const erros = {};
+  if (!atual) erros.atual = 'Escreve a palavra-passe atual.';
+  if (!nova) erros.nova = 'Escreve a palavra-passe nova.';
+  else if (nova.length < TAMANHO_MINIMO_PALAVRA_PASSE) erros.nova = `A palavra-passe tem de ter pelo menos ${TAMANHO_MINIMO_PALAVRA_PASSE} caracteres.`;
+  else if (nova === atual) erros.nova = 'A palavra-passe nova tem de ser diferente da atual.';
+  if (nova && repetida !== nova) erros.repetida = 'As duas palavras-passe novas não são iguais.';
+  return erros;
+}

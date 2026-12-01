@@ -2,8 +2,9 @@ import { createContext, useContext, useEffect, useRef, useState } from 'react';
 
 import { supabase } from '@/lib/supabase';
 import { TAMANHO_MINIMO_PALAVRA_PASSE } from '@/lib/validarConta';
+import { apagarContaNoServidor, esquecerNesteTelemovel } from '@/services/conta';
 
-// RF01: registo, login, terminar sessão e recuperar a palavra-passe.
+// RF01: registo, login, terminar sessão, recuperar a palavra-passe e "Conta e privacidade" (nome, palavra-passe, apagar a conta).
 // Qualquer ecrã pode fazer: const { sessao, perfil, sair } = useAuth();
 //
 // O que este contexto guarda:
@@ -13,6 +14,8 @@ import { TAMANHO_MINIMO_PALAVRA_PASSE } from '@/lib/validarConta';
 //   erroPerfil  mensagem quando há sessão mas não foi possível ler o perfil (ex.: sem rede)
 
 const AuthContext = createContext(null);
+
+const EMAIL_OU_PALAVRA_PASSE_ERRADOS = 'Email ou palavra-passe errados.';
 
 export function AuthProvider({ children }) {
   const [sessao, setSessao] = useState(null);
@@ -142,6 +145,62 @@ export function AuthProvider({ children }) {
     }
   }
 
+  // "Conta e privacidade": muda o nome da conta. As regras de segurança (RLS) só deixam mudar o próprio nome.
+  async function mudarNome(nome) {
+    try {
+      const { data, error } = await supabase
+        .from('perfis')
+        .update({ nome: nome.trim().replace(/\s+/g, ' ') })
+        .eq('id', utilizadorId)
+        .select('id, nome, tipo')
+        .single();
+      if (error) throw error;
+      setPerfilGuardado(data); // o nome novo aparece logo em todos os ecrãs
+      return null;
+    } catch (erro) {
+      return traduzirErro(erro);
+    }
+  }
+
+  // Confirma que quem está a usar a app sabe a palavra-passe: entra outra vez com a mesma conta.
+  // (Sem isto, quem apanhasse o telemóvel desbloqueado podia mudar a palavra-passe ou apagar a conta.)
+  async function confirmarPalavraPasse(palavraPasse) {
+    const { error } = await supabase.auth.signInWithPassword({ email: sessao.user.email, password: palavraPasse });
+    if (!error) return null;
+    const mensagem = traduzirErro(error);
+    return mensagem === EMAIL_OU_PALAVRA_PASSE_ERRADOS ? 'A palavra-passe atual não está certa.' : mensagem;
+  }
+
+  async function mudarPalavraPasse({ atual, nova }) {
+    try {
+      const erroDaAtual = await confirmarPalavraPasse(atual);
+      if (erroDaAtual) return erroDaAtual;
+      const { error } = await supabase.auth.updateUser({ password: nova });
+      return traduzirErro(error);
+    } catch (erro) {
+      return traduzirErro(erro);
+    }
+  }
+
+  // RGPD (RNF04): apaga a conta e tudo o que é dela (no servidor, ver src/services/conta.js), esquece o que está
+  // guardado neste telemóvel e termina a sessão. Não se pode desfazer.
+  async function apagarConta(palavraPasse) {
+    try {
+      const erroDaPalavraPasse = await confirmarPalavraPasse(palavraPasse);
+      if (erroDaPalavraPasse) return erroDaPalavraPasse;
+    } catch (erro) {
+      return traduzirErro(erro);
+    }
+    try {
+      await apagarContaNoServidor();
+    } catch (erro) {
+      return erro.message; // já vem em português
+    }
+    await esquecerNesteTelemovel();
+    await sair();
+    return null;
+  }
+
   // scope 'local' = termina a sessão só neste telemóvel. Com este modo a sessão guardada é
   // apagada antes de falar com o servidor, por isso também funciona sem rede (RNF08).
   async function sair() {
@@ -163,6 +222,9 @@ export function AuthProvider({ children }) {
     criarConta,
     recuperarPalavraPasse,
     redefinirPalavraPasse,
+    mudarNome,
+    mudarPalavraPasse,
+    apagarConta,
     sair,
   };
 
@@ -180,7 +242,7 @@ export function useAuth() {
 export function traduzirErro(error) {
   if (!error) return null;
   const m = String(error.message ?? '').toLowerCase();
-  if (m.includes('invalid login credentials')) return 'Email ou palavra-passe errados.';
+  if (m.includes('invalid login credentials')) return EMAIL_OU_PALAVRA_PASSE_ERRADOS;
   if (m.includes('email not confirmed')) return 'Ainda não confirmaste o teu email.';
   if (m.includes('already registered') || m.includes('already been registered')) return 'Já existe uma conta com este email.';
   if (m.includes('password should be at least') || m.includes('weak password')) {

@@ -115,6 +115,7 @@ export default function Conta() {
           descricao="Um aviso todos os dias à hora de almoço, para veres os pratos do dia perto de ti."
         />
 
+        <Botao tipo="secundario" icone="person-outline" titulo="Conta e privacidade" onPress={() => router.push('/definicoes')} />
         <Botao tipo="secundario" icone="log-out-outline" titulo="Terminar sessão" onPress={sair} />
       </ScrollView>
     </Ecra>

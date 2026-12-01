@@ -77,6 +77,15 @@ export async function alternarFavorito(restauranteId) {
   }
 }
 
+/** Esquece todos os favoritos deste telemóvel (ao apagar a conta). */
+export async function limparFavoritos() {
+  await carregar();
+  favoritos = new Set();
+  avisar();
+  const guardado = ficheiro();
+  if (guardado.exists) await guardado.write('[]');
+}
+
 /** Os favoritos para um ecrã: o ecrã volta a ser desenhado sempre que mudam. */
 export function useFavoritos() {
   const atuais = useSyncExternalStore(ouvir, lerAtuais, lerAtuais);

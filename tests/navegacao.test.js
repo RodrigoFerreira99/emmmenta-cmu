@@ -74,6 +74,7 @@ describe('ecrãs que o resto da app usa', () => {
     ['/publicar', 'publicar'],
     ['/mapa', '(cliente) > mapa'],
     ['/conta', '(cliente) > conta'],
+    ['/definicoes', 'definicoes'],
     ['/restaurante/abc', 'restaurante/[id]'],
   ])('%s existe', (caminho, ecra) => {
     expect(ecraDe(caminho)).toBe(ecra);
