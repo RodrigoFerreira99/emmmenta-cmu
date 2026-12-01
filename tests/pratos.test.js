@@ -19,10 +19,11 @@ jest.mock('@/lib/supabase', () => ({
       return mockBd.resposta;
     },
     channel: (nome) => {
-      const canal = { nome, oQueOuve: null, aoMudar: null };
+      const canal = { nome, oQueOuve: null, aoMudar: null, ouvintes: {} };
       canal.on = (_tipo, oQueOuve, aoMudar) => {
         canal.oQueOuve = oQueOuve;
         canal.aoMudar = aoMudar;
+        canal.ouvintes[oQueOuve.event] = { oQueOuve, aoMudar }; // um canal pode ouvir mais do que uma coisa
         return canal;
       };
       canal.subscribe = () => canal;
@@ -278,6 +279,26 @@ describe('ouvirPratosNovos (aviso dos favoritos)', () => {
 
     canal.aoMudar({ new: { id: 'p1', menu_id: 'm1' } });
     expect(recebidos).toEqual([{ id: 'p1', menu_id: 'm1' }]);
+    parar();
+    expect(mockBd.removidos).toContain(canal.nome);
+  });
+});
+
+describe('ouvirEntradasESaidas (menus novos no lado do cliente)', () => {
+  test('um só canal ouve os pratos que entram (INSERT) e os que saem (DELETE)', () => {
+    const recebidos = [];
+    const parar = p.ouvirEntradasESaidas((mudanca) => recebidos.push(mudanca));
+    const canal = mockBd.canais.at(-1);
+    expect(mockBd.canais).toHaveLength(1);
+    expect(canal.ouvintes.INSERT.oQueOuve).toEqual({ event: 'INSERT', schema: 'public', table: 'pratos' });
+    expect(canal.ouvintes.DELETE.oQueOuve).toEqual({ event: 'DELETE', schema: 'public', table: 'pratos' });
+
+    canal.ouvintes.INSERT.aoMudar({ new: { id: 'p9', menu_id: 'm1', nome: 'Tripas' } });
+    canal.ouvintes.DELETE.aoMudar({ old: { id: 'p1' } }); // de um prato apagado o Supabase só envia o id
+    expect(recebidos).toEqual([
+      { menuId: 'm1', pratoId: 'p9' },
+      { menuId: null, pratoId: 'p1' },
+    ]);
     parar();
     expect(mockBd.removidos).toContain(canal.nome);
   });

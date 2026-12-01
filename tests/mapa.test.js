@@ -5,7 +5,7 @@ import { router } from 'expo-router';
 import Mapa from '@/app/(cliente)/mapa';
 import { PertoProvider } from '@/context/PertoContext';
 import { estadoDaPermissao, lerLocalizacao, pedirPermissao } from '@/services/localizacao';
-import { buscarPratosPerto, ouvirAlteracoesPratos } from '@/services/pratos';
+import { buscarPratosPerto, ouvirAlteracoesPratos, ouvirEntradasESaidas } from '@/services/pratos';
 
 // RF06 / RF07 — testes ao ecrã Mapa. O mapa verdadeiro só existe no telemóvel, por isso aqui é
 // trocado por caixas simples: interessa confirmar que marcadores o ecrã lhe pede para desenhar.
@@ -31,6 +31,7 @@ jest.mock('@/services/pratos', () => ({
   ...jest.requireActual('@/services/pratos'),
   buscarPratosPerto: jest.fn(),
   ouvirAlteracoesPratos: jest.fn(),
+  ouvirEntradasESaidas: jest.fn(),
 }));
 jest.mock('react-native-maps', () => {
   const mockReact = require('react');
@@ -65,6 +66,7 @@ beforeEach(() => {
   lerLocalizacao.mockResolvedValue({ latitude: 41.15, longitude: -8.61 });
   buscarPratosPerto.mockResolvedValue([SOPA, BACALHAU, FRANCESINHA]);
   ouvirAlteracoesPratos.mockReturnValue(jest.fn());
+  ouvirEntradasESaidas.mockReturnValue(jest.fn());
 });
 
 describe('Mapa (RF06)', () => {
@@ -113,6 +115,17 @@ describe('Mapa (RF06)', () => {
     await fireEvent.press(await screen.findByRole('button', { name: 'Procurar em Porto' }));
     expect((await screen.findByTestId('mapa')).props.showsUserLocation).toBe(false);
     expect(lerLocalizacao).not.toHaveBeenCalled();
+  });
+});
+
+describe('Mapa — atualizar', () => {
+  test('o botão volta a procurar e os marcadores mudam', async () => {
+    await abrir();
+    await screen.findByTestId('marcador:Café Central');
+    buscarPratosPerto.mockResolvedValue([SOPA, BACALHAU]); // o Café Central retirou o menu
+    await fireEvent.press(screen.getByRole('button', { name: 'Atualizar o mapa' }));
+    await waitFor(() => expect(screen.queryByTestId('marcador:Café Central')).toBeNull());
+    expect(screen.getByTestId('marcador:Tasca do Manuel')).toBeTruthy();
   });
 });
 

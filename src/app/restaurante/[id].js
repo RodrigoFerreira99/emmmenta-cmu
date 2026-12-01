@@ -1,5 +1,5 @@
 import { Stack, useLocalSearchParams } from 'expo-router';
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { ActivityIndicator, Image, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 
 import { Bussola } from '@/components/Bussola';
@@ -14,6 +14,7 @@ import { ImagemDoPrato } from '@/components/ImagemDoPrato';
 import { EtiquetaDeLotacao } from '@/components/Lotacao';
 import { Botao, Ecra } from '@/components/ui';
 import { VouAlmocarAqui } from '@/components/VouAlmocarAqui';
+import { useAtualizar } from '@/lib/atualizar';
 import { useFavoritos } from '@/lib/favoritos';
 import { eFotoRecortada, pratoDeDestaque } from '@/lib/imagensDosPratos';
 import { abrirDirecoes, ligar } from '@/lib/ligacoes';
@@ -23,7 +24,14 @@ import { partilhar, textoDoConvite } from '@/lib/partilhar';
 import { vibrarLeve } from '@/lib/vibrar';
 import { CATEGORIAS_EM_INGLES, traduzirPratos } from '@/services/assistente';
 import { buscarMenuDeHoje, nomeDaCategoria, ouvirLotacao } from '@/services/menus';
-import { descreverEtiquetas, formatarDistancia, formatarPreco, ouvirAlteracoesPratos } from '@/services/pratos';
+import {
+  descreverEtiquetas,
+  esperarPelosPratos,
+  formatarDistancia,
+  formatarPreco,
+  ouvirAlteracoesPratos,
+  ouvirEntradasESaidas,
+} from '@/services/pratos';
 import { buscarRestaurante, estadoDoHorario, horaParaEcra, telefoneParaEcra } from '@/services/restaurantes';
 import { cores, espaco, fontes, raio, texto } from '@/theme';
 
@@ -89,6 +97,29 @@ export default function PaginaRestaurante() {
     };
   }, [id, tentativa]);
 
+  // Voltar a pedir só o menu, sem mexer no resto da página. Se falhar, fica o menu que está no ecrã.
+  const montado = useRef(true);
+  useEffect(() => {
+    montado.current = true;
+    return () => {
+      montado.current = false;
+    };
+  }, []);
+  const atualizarMenu = useCallback(async () => {
+    try {
+      const menuDeHoje = await buscarMenuDeHoje(id);
+      if (montado.current) setMenu(menuDeHoje);
+    } catch {
+      // sem rede: o motivo já ficou na consola e a página continua como está
+    }
+  }, [id]);
+
+  // Ao voltar à app e quando muda o dia: o menu de ontem sai logo do ecrã (RN01) e pede-se o de hoje.
+  useAtualizar(({ mudouDeDia }) => {
+    if (mudouDeDia) setMenu(null);
+    if (estado === 'pronto') atualizarMenu();
+  });
+
   // 2) RF04: ouvir os pratos deste menu. Quando o restaurante marca um prato como esgotado, muda aqui logo.
   const menuId = menu?.id ?? null;
   useEffect(() => {
@@ -102,6 +133,23 @@ export default function PaginaRestaurante() {
       { menuId }
     );
   }, [menuId]);
+
+  // Tempo real: o restaurante acabou de publicar o menu, ou acrescentou ou tirou pratos. De um prato apagado só se
+  // sabe o id, por isso procura-se nos que estão no ecrã ("idsDosPratos" é um texto: só muda quando muda a lista).
+  const idsDosPratos = (menu?.pratos ?? []).map((prato) => prato.id).join(',');
+  const pronto = estado === 'pronto';
+  useEffect(() => {
+    if (!pronto) return;
+    const espera = esperarPelosPratos(atualizarMenu);
+    const pararDeOuvir = ouvirEntradasESaidas(({ menuId: menuDoPrato, pratoId }) => {
+      const eDesteMenu = menuDoPrato ? menuId === null || menuDoPrato === menuId : idsDosPratos.split(',').includes(pratoId);
+      if (eDesteMenu) espera.avisar();
+    });
+    return () => {
+      espera.parar();
+      pararDeOuvir();
+    };
+  }, [pronto, menuId, idsDosPratos, atualizarMenu]);
 
   // 3) "Há mesa" / "Cheio agora": quando o restaurante muda a lotação no Painel, muda aqui logo.
   useEffect(() => {

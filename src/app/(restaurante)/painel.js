@@ -8,6 +8,7 @@ import { EscolherLotacao } from '@/components/Lotacao';
 import { QrDoRestaurante } from '@/components/QrDoRestaurante';
 import { Botao, Carregar, Ecra } from '@/components/ui';
 import { useAuth } from '@/context/AuthContext';
+import { useAtualizar } from '@/lib/atualizar';
 import { diaPorExtenso, horaCurta, saudacao } from '@/lib/datas';
 import { partilhar, textoDoMenuDeHoje } from '@/lib/partilhar';
 import { vibrarLeve } from '@/lib/vibrar';
@@ -78,6 +79,13 @@ export default function Painel() {
       if (donoId) carregar();
     }, [donoId, carregar])
   );
+
+  // E também ao voltar à app, ou à meia-noite com a app aberta (ver src/lib/atualizar.js). Se mudou o dia, o menu
+  // que está no ecrã é de ontem: sai logo, para o dono não marcar "esgotado" num menu que já não vale.
+  useAtualizar(({ mudouDeDia }) => {
+    if (mudouDeDia) setMenu(null);
+    if (donoId) carregar();
+  });
 
   function tentarOutraVez() {
     setEstado('aCarregar');

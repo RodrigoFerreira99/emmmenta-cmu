@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, jest, test } from '@jest/globals';
-import { act, fireEvent, render, screen } from '@testing-library/react-native';
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react-native';
 import { Share } from 'react-native';
 import { useLocalSearchParams } from 'expo-router';
 
@@ -10,7 +10,7 @@ import { traduzirPratos } from '@/services/assistente';
 import { calcularCaminhoAPe } from '@/services/caminho';
 import { estadoDaPermissao, lerLocalizacao, pedirPermissao } from '@/services/localizacao';
 import { buscarMenuDeHoje, ouvirLotacao } from '@/services/menus';
-import { ouvirAlteracoesPratos } from '@/services/pratos';
+import { ESPERA_PELOS_PRATOS_MS, ouvirAlteracoesPratos, ouvirEntradasESaidas } from '@/services/pratos';
 import { buscarRestaurante } from '@/services/restaurantes';
 
 // RF06 — testes à página do restaurante que o cliente vê.
@@ -68,6 +68,14 @@ jest.mock('@/services/assistente', () => ({
 jest.mock('@/services/pratos', () => ({
   ...jest.requireActual('@/services/pratos'),
   ouvirAlteracoesPratos: jest.fn(),
+  ouvirEntradasESaidas: jest.fn(),
+}));
+// "voltar à app" e "mudou o dia" são simulados: mockAtualizar.avisar({ mudouDeDia })
+const mockAtualizar = { avisar: null };
+jest.mock('@/lib/atualizar', () => ({
+  useAtualizar: (aoAtualizar) => {
+    mockAtualizar.avisar = aoAtualizar;
+  },
 }));
 
 const ID = '11111111-2222-3333-4444-555555555555';
@@ -105,6 +113,7 @@ beforeEach(() => {
   buscarMenuDeHoje.mockResolvedValue(MENU);
   ouvirAlteracoesPratos.mockReturnValue(pararDeOuvir);
   ouvirLotacao.mockReturnValue(jest.fn());
+  ouvirEntradasESaidas.mockReturnValue(jest.fn());
   abrirDirecoes.mockResolvedValue();
   ligar.mockResolvedValue();
 });
@@ -205,6 +214,61 @@ describe('Página do restaurante — esgotados em tempo real (RF04)', () => {
     await screen.findByText('Menu de hoje');
     await unmount();
     expect(pararDeOuvir).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe('Página do restaurante — o menu mantém-se atual sozinho', () => {
+  const TRIPAS = { id: 'p9', nome: 'Tripas à moda do Porto', categoria: 'carne', preco: 9, esgotado: false };
+  const depoisDaEspera = { timeout: ESPERA_PELOS_PRATOS_MS + 2000 };
+  const ultimoOuvinte = () => ouvirEntradasESaidas.mock.calls.at(-1)[0];
+
+  test('um prato acrescentado a este menu aparece sozinho; os de outros menus são ignorados', async () => {
+    await render(<PaginaRestaurante />);
+    await screen.findByText('Menu de hoje');
+    buscarMenuDeHoje.mockClear();
+    buscarMenuDeHoje.mockResolvedValue({ ...MENU, pratos: [SOPA, BACALHAU, TRIPAS] });
+
+    await act(async () => {
+      ultimoOuvinte()({ menuId: 'menu-de-outro', pratoId: 'x1' });
+      ultimoOuvinte()({ menuId: null, pratoId: 'prato-de-outro' }); // apagado noutro restaurante
+    });
+    await act(async () => ultimoOuvinte()({ menuId: 'm1', pratoId: 'p9' }));
+    expect(await screen.findByText('Tripas à moda do Porto', {}, depoisDaEspera)).toBeTruthy();
+    expect(buscarMenuDeHoje).toHaveBeenCalledTimes(1);
+  });
+
+  test('um prato tirado do menu desaparece', async () => {
+    await render(<PaginaRestaurante />);
+    await screen.findByText('Menu de hoje');
+    buscarMenuDeHoje.mockResolvedValue({ ...MENU, pratos: [SOPA] });
+    await act(async () => ultimoOuvinte()({ menuId: null, pratoId: 'p2' }));
+    await waitFor(() => expect(screen.queryByText('Bacalhau à Brás')).toBeNull(), depoisDaEspera);
+  });
+
+  test('ainda sem menu hoje: quando o restaurante publica, o menu aparece', async () => {
+    buscarMenuDeHoje.mockResolvedValue(null);
+    await render(<PaginaRestaurante />);
+    await screen.findByText('Este restaurante ainda não publicou o menu de hoje.');
+    buscarMenuDeHoje.mockResolvedValue(MENU);
+    await act(async () => ultimoOuvinte()({ menuId: 'm1', pratoId: 'p1' }));
+    expect(await screen.findByText('Caldo verde', {}, depoisDaEspera)).toBeTruthy();
+  });
+
+  test('quando muda o dia, o menu de ontem sai logo, mesmo sem rede (RN01)', async () => {
+    await render(<PaginaRestaurante />);
+    await screen.findByText('Menu de hoje');
+    buscarMenuDeHoje.mockRejectedValue(new Error('Sem ligação à internet.'));
+    await act(async () => mockAtualizar.avisar({ mudouDeDia: true }));
+    expect(screen.queryByText('Caldo verde')).toBeNull();
+    expect(screen.getByText('Este restaurante ainda não publicou o menu de hoje.')).toBeTruthy();
+  });
+
+  test('ao voltar à app sem rede, o menu de hoje continua no ecrã', async () => {
+    await render(<PaginaRestaurante />);
+    await screen.findByText('Menu de hoje');
+    buscarMenuDeHoje.mockRejectedValue(new Error('Sem ligação à internet.'));
+    await act(async () => mockAtualizar.avisar({ mudouDeDia: false }));
+    expect(screen.getByText('Caldo verde')).toBeTruthy();
   });
 });
 

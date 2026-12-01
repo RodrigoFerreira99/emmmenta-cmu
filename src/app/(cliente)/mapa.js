@@ -1,11 +1,12 @@
 import { router } from 'expo-router';
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { ActivityIndicator, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, Pressable, StyleSheet, Text, View } from 'react-native';
 import MapView, { Circle, Marker } from 'react-native-maps';
 
 import { BotaoDoLocal, EscolherLocal } from '@/components/EscolherLocal';
 import { EtiquetaDoMapa } from '@/components/EtiquetaDoMapa';
 import { FiltrosDePratos } from '@/components/FiltrosDePratos';
+import { Icone } from '@/components/Icone';
 import { EtiquetaDeLotacao } from '@/components/Lotacao';
 import { Botao, Carregar, Ecra } from '@/components/ui';
 import { usePerto } from '@/context/PertoContext';
@@ -71,7 +72,22 @@ export default function Mapa() {
   return (
     <Ecra>
       <View style={estilos.cabecalho}>
-        <BotaoDoLocal onPress={() => setAMudarLocal(true)} />
+        <View style={estilos.linhaDoTitulo}>
+          <View style={estilos.ocuparTudo}>
+            <BotaoDoLocal onPress={() => setAMudarLocal(true)} />
+          </View>
+          {/* o mapa não se pode puxar para baixo como a lista: atualiza-se aqui (os menus novos aparecem sozinhos) */}
+          <Pressable
+            onPress={recarregar}
+            disabled={aCarregar}
+            accessibilityRole="button"
+            accessibilityLabel="Atualizar o mapa"
+            accessibilityState={{ busy: aCarregar, disabled: aCarregar }}
+            style={({ pressed }) => [estilos.botaoRedondo, pressed && estilos.premido]}
+          >
+            <Icone name="refresh-outline" size={22} color={cores.texto} />
+          </Pressable>
+        </View>
         <FiltrosDePratos />
       </View>
 
@@ -171,6 +187,19 @@ function resumoDoRestaurante(restaurante) {
 const estilos = StyleSheet.create({
   ocuparTudo: { flex: 1 },
   cabecalho: { paddingHorizontal: espaco.xl, paddingTop: espaco.s, paddingBottom: espaco.m, gap: espaco.s },
+  linhaDoTitulo: { flexDirection: 'row', alignItems: 'center', gap: espaco.m },
+  // 44 x 44: área de toque mínima (RNF06)
+  botaoRedondo: {
+    width: 44,
+    height: 44,
+    borderRadius: raio.pilula,
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: cores.superficie,
+    borderWidth: 1,
+    borderColor: cores.linha,
+  },
+  premido: { opacity: 0.7 },
   aviso: {
     position: 'absolute',
     top: espaco.m,

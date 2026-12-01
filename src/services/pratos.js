@@ -238,6 +238,43 @@ export function ouvirPratosNovos(aoChegar) {
   return () => supabase.removeChannel(canal);
 }
 
+/**
+ * Ouvir os pratos que entram ou saem dos menus: um restaurante publicou o menu, acrescentou um prato ou tirou-o.
+ * "aoMudar" recebe { menuId, pratoId }. Quando um prato é apagado só se sabe o pratoId (o Supabase não envia
+ * mais nada das linhas apagadas, e também não deixa filtrá-las). Um menu com 5 pratos dá 5 avisos seguidos: quem
+ * ouve deve esperar um pouco e pedir a lista uma só vez (ver esperarPelosPratos). Devolve uma função que pára de ouvir.
+ */
+export function ouvirEntradasESaidas(aoMudar) {
+  numeroDoCanal += 1;
+  const tabela = { schema: 'public', table: 'pratos' };
+  const canal = supabase
+    .channel(`pratos-entradas-e-saidas-${numeroDoCanal}`)
+    .on('postgres_changes', { event: 'INSERT', ...tabela }, (mudanca) => aoMudar({ menuId: mudanca.new.menu_id, pratoId: mudanca.new.id }))
+    .on('postgres_changes', { event: 'DELETE', ...tabela }, (mudanca) => aoMudar({ menuId: null, pratoId: mudanca.old?.id ?? null }))
+    .subscribe();
+  return () => supabase.removeChannel(canal);
+}
+
+// Espera-se este tempo depois do último aviso, para os pratos de um menu chegarem todos juntos.
+export const ESPERA_PELOS_PRATOS_MS = 1500;
+
+/**
+ * Junta vários avisos seguidos num só: devolve { avisar, parar }. "avisar()" pode ser chamado muitas vezes;
+ * "acao" só corre uma vez, ESPERA_PELOS_PRATOS_MS depois do último aviso. "parar()" cancela.
+ */
+export function esperarPelosPratos(acao, espera = ESPERA_PELOS_PRATOS_MS) {
+  let relogio = null;
+  return {
+    avisar() {
+      clearTimeout(relogio);
+      relogio = setTimeout(acao, espera);
+    },
+    parar() {
+      clearTimeout(relogio);
+    },
+  };
+}
+
 // Categorias aceites pela base de dados (coluna pratos.categoria)
 export const CATEGORIAS = [
   { valor: 'sopa', nome: 'Sopa' },

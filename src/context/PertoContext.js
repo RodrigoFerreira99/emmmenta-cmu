@@ -1,6 +1,7 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
 
 import { animarProximaMudanca } from '@/lib/animacoes';
+import { useAtualizar } from '@/lib/atualizar';
 import { useFavoritos } from '@/lib/favoritos';
 import { buscarPopularidade, ordenarPorPopularidade } from '@/services/idas';
 import { estadoDaPermissao, lerLocalizacao, pedirPermissao } from '@/services/localizacao';
@@ -9,8 +10,10 @@ import {
   aplicarAlteracaoDeMenu,
   aplicarAlteracaoDePrato,
   buscarPratosPerto,
+  esperarPelosPratos,
   ordenarPorPreco,
   ouvirAlteracoesPratos,
+  ouvirEntradasESaidas,
   RAIO_POR_OMISSAO_KM,
 } from '@/services/pratos';
 
@@ -39,6 +42,8 @@ const FILTROS_INICIAIS = {
   soFavoritos: false,
   ordem: 'distancia',
 };
+// Ainda não há resposta nenhuma (ou a que havia era de ontem).
+const RESULTADO_VAZIO = { chave: null, base: null, pratos: [], erro: null };
 // Espera-se um pouco depois da última letra antes de procurar, para não fazer um pedido por cada tecla.
 const ESPERA_DA_PESQUISA_MS = 400;
 
@@ -162,22 +167,31 @@ export function PertoProvider({ children }) {
     (filtros.ordem !== 'distancia' ? 1 : 0);
 
   // --- Pratos perto (RF05) -------------------------------------------------
-  const [recarregamentos, setRecarregamentos] = useState(0); // aumenta em "Tentar outra vez" e ao puxar a lista
+  // Cada pedido novo aumenta o "numero". "silencioso" = pedido pela própria app (ao voltar, ou quando um restaurante
+  // publica): a lista continua no ecrã, sem indicador de carregamento, e se falhar fica a que estava.
+  const [pedido, setPedido] = useState({ numero: 0, silencioso: false });
+  const pedirOutraVez = useCallback((silencioso) => setPedido((atual) => ({ numero: atual.numero + 1, silencioso })), []);
 
   // Voltar a procurar. Quem está a usar a localização do telemóvel pode ter andado entretanto,
   // por isso a localização também é lida outra vez (continua só em memória — RNF04).
   const recarregar = useCallback(() => {
-    setRecarregamentos((n) => n + 1);
+    pedirOutraVez(false);
     if (localAtual.current?.origem === 'gps') localizar();
-  }, [localizar]);
+  }, [localizar, pedirOutraVez]);
 
   // "chave" identifica a pesquisa que queremos neste momento. O resultado guarda a chave da pesquisa
   // que o produziu: se forem diferentes, é porque a resposta da pesquisa atual ainda não chegou.
   const latitude = local?.latitude ?? null;
   const longitude = local?.longitude ?? null;
   const { raioKm, precoMax, categoria, etiqueta } = filtros;
-  const chave = local ? [latitude, longitude, raioKm, precoMax, categoria, etiqueta, pesquisaAplicada, recarregamentos].join('|') : null;
-  const [resultado, setResultado] = useState({ chave: null, pratos: [], erro: null });
+  // "base": o que o cliente está a procurar (o mesmo sítio e os mesmos filtros). Com a localização do telemóvel,
+  // o sítio é "gps": andar uns metros não é procurar outra coisa.
+  const sitio = local?.origem === 'gps' ? 'gps' : local?.nome;
+  const base = [sitio, raioKm, precoMax, categoria, etiqueta, pesquisaAplicada].join('|');
+  const chave = local ? [base, latitude, longitude, pedido.numero].join('|') : null;
+  const [resultado, setResultado] = useState(RESULTADO_VAZIO);
+  // um pedido silencioso só o é se no ecrã já estiver uma lista do mesmo sítio e com os mesmos filtros
+  const silencioso = pedido.silencioso && resultado.base === base && !resultado.erro;
 
   // Corre sempre que a chave muda, ou seja, quando muda o sítio, um filtro ou se pede para recarregar.
   useEffect(() => {
@@ -186,16 +200,42 @@ export function PertoProvider({ children }) {
 
     buscarPratosPerto({ latitude, longitude, raioKm, precoMax, categoria, etiqueta, pesquisa: pesquisaAplicada })
       .then((pratos) => {
-        if (ativo) setResultado({ chave, pratos, erro: null });
+        if (!ativo) return;
+        if (silencioso) animarProximaMudanca(); // os pratos novos entram a deslizar, em vez de aparecerem de repente
+        setResultado({ chave, base, pratos, erro: null });
       })
       .catch((erro) => {
-        if (ativo) setResultado({ chave, pratos: [], erro: erro.message });
+        // num pedido silencioso que falha (por exemplo, a rede ainda a ligar ao voltar à app) fica a lista que estava
+        if (ativo) setResultado((atual) => (silencioso ? { ...atual, chave } : { chave, base, pratos: [], erro: erro.message }));
       });
 
     return () => {
       ativo = false;
     };
-  }, [chave, latitude, longitude, raioKm, precoMax, categoria, etiqueta, pesquisaAplicada]);
+    // "silencioso" não entra na lista: só diz o que fazer com a resposta, não é motivo para pedir outra vez
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [chave, base, latitude, longitude, raioKm, precoMax, categoria, etiqueta, pesquisaAplicada]);
+
+  // Ao voltar à app, e quando muda o dia em Lisboa: a lista volta a ser pedida (ver src/lib/atualizar.js).
+  // Se mudou o dia, os pratos que estavam no ecrã são de ontem e saem logo (RN01).
+  useAtualizar(({ mudouDeDia }) => {
+    if (mudouDeDia) setResultado(RESULTADO_VAZIO);
+    pedirOutraVez(true);
+    if (localAtual.current?.origem === 'gps') localizar();
+  });
+
+  // Tempo real: quando um restaurante publica o menu, acrescenta ou tira pratos, a lista volta a ser pedida.
+  // Só a base de dados sabe se o restaurante está dentro do raio e dos filtros, por isso pergunta-se a ela.
+  const haLocal = local !== null;
+  useEffect(() => {
+    if (!haLocal) return;
+    const espera = esperarPelosPratos(() => pedirOutraVez(true));
+    const pararDeOuvir = ouvirEntradasESaidas(espera.avisar);
+    return () => {
+      espera.parar();
+      pararDeOuvir();
+    };
+  }, [haLocal, pedirOutraVez]);
 
   // Tempo real: só se ouvem os menus que estão na lista, e não as mudanças de todos os restaurantes.
   // "idsDosMenus" é um texto ("m1,m2"): só muda quando entram ou saem menus da lista, e não quando
@@ -236,7 +276,7 @@ export function PertoProvider({ children }) {
     };
   }, [idsDosMenus]);
 
-  const aCarregar = chave !== null && resultado.chave !== chave;
+  const aCarregar = chave !== null && resultado.chave !== chave && !silencioso;
 
   // Ranking dos estudantes: quantos vão hoje e quantos foram na última semana a cada restaurante da lista
   // (src/services/idas.js). Pede-se de novo quando entram ou saem restaurantes da lista, ou com

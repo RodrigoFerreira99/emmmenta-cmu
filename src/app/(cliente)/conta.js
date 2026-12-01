@@ -7,6 +7,7 @@ import { Icone } from '@/components/Icone';
 import { LembreteDiario } from '@/components/LembreteDiario';
 import { Botao, Ecra } from '@/components/ui';
 import { useAuth } from '@/context/AuthContext';
+import { useAtualizar } from '@/lib/atualizar';
 import { useFavoritos } from '@/lib/favoritos';
 import { buscarRestaurantesPorIds } from '@/services/restaurantes';
 import { cores, espaco, fontes, raio, texto } from '@/theme';
@@ -43,6 +44,9 @@ export default function Conta() {
       };
     }, [ids, pedido])
   );
+
+  // ao voltar à app (ou num dia novo), os favoritos podem já ter menu, ou ter deixado de ter
+  useAtualizar(() => setTentativa((n) => n + 1));
 
   const aCarregar = resultado.pedido !== pedido;
 

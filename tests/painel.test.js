@@ -34,6 +34,13 @@ jest.mock('@/services/pratos', () => ({
   ...jest.requireActual('@/services/pratos'),
   ouvirAlteracoesPratos: jest.fn(),
 }));
+// "voltar à app" e "mudou o dia" são simulados: mockAtualizar.avisar({ mudouDeDia })
+const mockAtualizar = { avisar: null };
+jest.mock('@/lib/atualizar', () => ({
+  useAtualizar: (aoAtualizar) => {
+    mockAtualizar.avisar = aoAtualizar;
+  },
+}));
 
 const SOPA = { id: 'p1', nome: 'Sopa de legumes', categoria: 'sopa', preco: 1.5, esgotado: false };
 const BACALHAU = { id: 'p2', nome: 'Bacalhau à Brás', categoria: 'peixe', preco: 8.5, esgotado: false };
@@ -159,6 +166,25 @@ describe('Painel — tempo real', () => {
     await screen.findByText('Menu de hoje publicado');
     await unmount();
     expect(pararDeOuvir).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe('Painel — voltar à app e mudar de dia', () => {
+  test('ao voltar à app, o menu é lido outra vez', async () => {
+    await render(<Painel />);
+    await screen.findByText('Menu de hoje publicado');
+    buscarMenuDeHoje.mockResolvedValue({ ...MENU, pratos: [{ ...SOPA, esgotado: true }, BACALHAU] });
+    await act(async () => mockAtualizar.avisar({ mudouDeDia: false }));
+    expect(interruptor('Sopa de legumes').props.value).toBe(true);
+  });
+
+  test('num dia novo, o menu de ontem sai do ecrã e volta a oferecer "Publicar" (RN01)', async () => {
+    await render(<Painel />);
+    await screen.findByText('Menu de hoje publicado');
+    buscarMenuDeHoje.mockResolvedValue(null); // hoje ainda não publicou
+    await act(async () => mockAtualizar.avisar({ mudouDeDia: true }));
+    expect(await screen.findByText('Ainda não publicaste o menu de hoje')).toBeTruthy();
+    expect(screen.queryByLabelText('Sopa de legumes: esgotado')).toBeNull();
   });
 });
 

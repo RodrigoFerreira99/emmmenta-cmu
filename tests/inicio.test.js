@@ -6,7 +6,7 @@ import Inicio from '@/app/(cliente)/index';
 import { PertoProvider } from '@/context/PertoContext';
 import { estadoDaPermissao, lerLocalizacao, pedirPermissao } from '@/services/localizacao';
 import { buscarPopularidade } from '@/services/idas';
-import { buscarPratosPerto, ouvirAlteracoesPratos } from '@/services/pratos';
+import { buscarPratosPerto, ESPERA_PELOS_PRATOS_MS, ouvirAlteracoesPratos, ouvirEntradasESaidas } from '@/services/pratos';
 
 // RF05 / RF07 — testes ao ecrã Início, a usar a app como um cliente faria.
 // A localização do telemóvel e a base de dados são simuladas; o PertoContext é o verdadeiro.
@@ -73,6 +73,14 @@ jest.mock('@/services/pratos', () => ({
   ...jest.requireActual('@/services/pratos'),
   buscarPratosPerto: jest.fn(),
   ouvirAlteracoesPratos: jest.fn(),
+  ouvirEntradasESaidas: jest.fn(),
+}));
+// "voltar à app" e "mudou o dia" são simulados: mockAtualizar.avisar({ mudouDeDia })
+const mockAtualizar = { avisar: null };
+jest.mock('@/lib/atualizar', () => ({
+  useAtualizar: (aoAtualizar) => {
+    mockAtualizar.avisar = aoAtualizar;
+  },
 }));
 
 const TASCA = { menu_id: 'm1', restaurante_id: 'r1', restaurante: 'Tasca do Manuel', latitude: 41.15, longitude: -8.61, distancia_km: 0.35 };
@@ -104,6 +112,7 @@ beforeEach(() => {
   lerLocalizacao.mockResolvedValue(AQUI);
   buscarPratosPerto.mockResolvedValue([SOPA, BACALHAU, FRANCESINHA]);
   ouvirAlteracoesPratos.mockReturnValue(jest.fn());
+  ouvirEntradasESaidas.mockReturnValue(jest.fn());
 });
 
 describe('Início — onde procurar (RF05, RNF04, RNF08)', () => {
@@ -485,6 +494,75 @@ describe('Início — tempo real só dos menus da lista', () => {
     await abrir();
     await screen.findByLabelText(CARTAO_DO_BACALHAU);
     expect(ouvirAlteracoesPratos).toHaveBeenLastCalledWith(expect.any(Function), { menuIds: ['m1', 'm2'] });
+  });
+});
+
+describe('Início — a lista mantém-se atual sozinha', () => {
+  const TRIPAS = { ...TASCA, prato_id: 'p9', prato: 'Tripas à moda do Porto', categoria: 'carne', preco: 9, esgotado: false };
+
+  test('ao voltar à app, volta a procurar, sem esconder a lista que está no ecrã', async () => {
+    await abrir();
+    await screen.findByLabelText(CARTAO_DO_BACALHAU);
+    const antes = buscarPratosPerto.mock.calls.length;
+
+    buscarPratosPerto.mockResolvedValue([SOPA, { ...BACALHAU, esgotado: true }, FRANCESINHA]);
+    await act(async () => mockAtualizar.avisar({ mudouDeDia: false }));
+    expect(buscarPratosPerto.mock.calls.length).toBeGreaterThan(antes);
+    // o que esgotou enquanto o telemóvel estava bloqueado aparece esgotado (RF04)
+    expect(await screen.findByLabelText(/^Bacalhau à Brás, Tasca do Manuel, a 350 m, esgotado/)).toBeTruthy();
+  });
+
+  test('se a rede falhar ao voltar, fica a lista que já estava', async () => {
+    await abrir();
+    await screen.findByLabelText(CARTAO_DO_BACALHAU);
+    buscarPratosPerto.mockRejectedValue(new Error('Sem ligação à internet.'));
+    await act(async () => mockAtualizar.avisar({ mudouDeDia: false }));
+    expect(screen.getByLabelText(CARTAO_DO_BACALHAU)).toBeTruthy();
+    expect(screen.queryByText('Sem ligação à internet.')).toBeNull();
+  });
+
+  test('quando muda o dia, os pratos de ontem saem logo do ecrã (RN01)', async () => {
+    await abrir();
+    await screen.findByLabelText(CARTAO_DO_BACALHAU);
+
+    let responder;
+    buscarPratosPerto.mockReturnValue(new Promise((resolve) => (responder = resolve)));
+    await act(async () => mockAtualizar.avisar({ mudouDeDia: true }));
+    expect(screen.queryByLabelText(CARTAO_DO_BACALHAU)).toBeNull(); // ainda sem resposta, e já não está
+
+    await act(async () => responder([TRIPAS]));
+    expect(await screen.findByLabelText(/^Tripas à moda do Porto/)).toBeTruthy();
+  });
+
+  test('quando muda o dia e não há rede, mostra o erro e não os pratos de ontem', async () => {
+    await abrir();
+    await screen.findByLabelText(CARTAO_DO_BACALHAU);
+    buscarPratosPerto.mockRejectedValue(new Error('Sem ligação à internet.'));
+    await act(async () => mockAtualizar.avisar({ mudouDeDia: true }));
+    expect(await screen.findByText('Sem ligação à internet.')).toBeTruthy();
+    expect(screen.queryByLabelText(CARTAO_DO_BACALHAU)).toBeNull();
+  });
+
+  test('um restaurante publica o menu: os pratos novos aparecem sozinhos, com um só pedido', async () => {
+    await abrir();
+    await screen.findByLabelText(CARTAO_DO_BACALHAU);
+    const antes = buscarPratosPerto.mock.calls.length;
+
+    buscarPratosPerto.mockResolvedValue([SOPA, BACALHAU, TRIPAS, FRANCESINHA]);
+    const aoMudar = ouvirEntradasESaidas.mock.calls.at(-1)[0];
+    await act(async () => {
+      aoMudar({ menuId: 'm3', pratoId: 'p9' });
+      aoMudar({ menuId: 'm3', pratoId: 'p10' }); // o segundo prato do mesmo menu
+    });
+    expect(await screen.findByLabelText(/^Tripas à moda do Porto/, {}, { timeout: ESPERA_PELOS_PRATOS_MS + 2000 })).toBeTruthy();
+    expect(buscarPratosPerto.mock.calls.length).toBe(antes + 1);
+  });
+
+  test('sem sítio escolhido ainda não há nada para ouvir', async () => {
+    estadoDaPermissao.mockResolvedValue('porPedir');
+    await abrir();
+    await screen.findByText('Onde queres almoçar?');
+    expect(ouvirEntradasESaidas).not.toHaveBeenCalled();
   });
 });
 
