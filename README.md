@@ -50,13 +50,14 @@ src/
     (restaurante)/painel.js 5 · Painel                   RF04
     publicar.js            6 · Publicar menu             RF03
     (restaurante)/perfil.js 7 · Perfil do restaurante    RF02
+    definicoes.js          conta e privacidade           RF01, RNF04
   components/              botões, campos, filtros, cartões… (ui.js tem os do Figma)
   context/AuthContext.js   sessão e perfil (useAuth)
   context/PertoContext.js  onde se procura, filtros e pratos perto (usePerto)
   lib/                     ligação ao Supabase, datas, erros, zonas, ligações a outras apps
   services/                acesso aos dados: restaurantes, menus, pratos, localização, ler menu, assistente
   theme.js                 cores e medidas do Figma
-supabase/functions/        código que corre no servidor do Supabase (ler-menu, assistente)
+supabase/functions/        código que corre no servidor do Supabase (ler-menu, assistente, recortar-prato, apagar-conta)
 scripts/                   restaurantes de demonstração e cópia de segurança (correm no computador)
 tests/                     testes automáticos (npm test)
 ```
@@ -85,6 +86,10 @@ Os sete requisitos estão feitos e já estão no `main`. O que falta testar em c
 - Em desenvolvimento, desliga a confirmação por email no painel do Supabase: **Authentication → Sign In / Providers → Email → Confirm email (desligar)**. O serviço de email gratuito do Supabase só envia para os membros da equipa, por isso, com a confirmação ligada, as contas novas ficam bloqueadas.
 - **Recuperar a palavra-passe (RF01):** a app pede um **código** que chega por email. Para o email trazer o código, é preciso mudar o modelo uma vez no painel do Supabase: **Authentication → Emails → Reset Password** e pôr `{{ .Token }}` no texto, por exemplo `<p>O teu código da Emmmenta é: <b>{{ .Token }}</b></p>`. Tal como na confirmação, o email gratuito só chega a membros da equipa.
 - No plano gratuito o projeto é pausado quando tem pouco uso durante uma semana. A tarefa automática "Manter o Supabase acordado" evita isso (ver "Antes da defesa"). Se mesmo assim for pausado, abre o painel do Supabase e carrega em "Resume project".
+
+## Apagar a conta (RGPD)
+
+Em **Conta e privacidade** (separador Conta do cliente, ou Perfil do restaurante) pode mudar-se o nome e a palavra-passe, ver o que a app faz com os dados e apagar a conta. Apagar é feito pela função `apagar-conta` do Supabase (`supabase/functions/apagar-conta/index.js`, com "Verify JWT" ligado): só apaga a conta da própria sessão, pede a palavra-passe escrita há pouco e recusa as contas de demonstração. Se o código da função mudar, tem de ser publicada outra vez. **Para testar, usar uma conta criada só para isso: não se pode desfazer.**
 
 ## Serviços externos
 
@@ -149,7 +154,7 @@ Para confirmar que funciona: separador **Actions → Manter o Supabase acordado 
 
 ### 2. Menus publicados nesse dia
 
-Um menu só vale no dia em que é publicado (RN01). O script `scripts/demonstracao.mjs` tem 6 restaurantes de demonstração entre a ESMAD e o centro de Vila do Conde, todos a menos de 2 km da escola e do centro da zona "Vila do Conde":
+Um menu só vale no dia em que é publicado (RN01). O script `scripts/demonstracao.mjs` tem 6 restaurantes de demonstração entre a ESMAD e o centro de Vila do Conde, todos a menos de 2 km da escola e do centro da zona "Vila do Conde". Têm telefones da gama 200, que não está atribuída a ninguém (o botão Ligar aparece, mas não se liga a uma pessoa por engano). Três deles ficam sozinhos com um prato esgotado ou nas últimas doses, até uma hora depois de o menu ser publicado:
 
 ```bash
 node scripts/demonstracao.mjs criar

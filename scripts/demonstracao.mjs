@@ -6,7 +6,8 @@
 // de 2 km da escola e do centro da zona "Vila do Conde", por isso aparecem com o raio por omissão).
 //
 // Os restaurantes, as moradas e os pratos são inventados. Os pontos no mapa ficam em ruas verdadeiras
-// (confirmado no OpenStreetMap). Não têm telefone, para não se ligar por engano para um número real.
+// (confirmado no OpenStreetMap). Os telefones começam por 200: essa gama não está atribuída a ninguém em Portugal,
+// por isso o botão Ligar aparece (RF06) mas não há risco de se ligar por engano para um número real.
 //
 // Como usar (no computador, na pasta do projeto):
 //   node scripts/demonstracao.mjs criar      cria as contas e os restaurantes (só da primeira vez)
@@ -46,6 +47,7 @@ const RESTAURANTES = [
     longitude: -8.7375,
     hora_abertura: '12:00:00',
     hora_fecho: '15:00:00',
+    telefone: '+351200000001',
     menus: [
       {
         precoMenuCompleto: 9.5,
@@ -76,6 +78,7 @@ const RESTAURANTES = [
     longitude: -8.7387,
     hora_abertura: '12:00:00',
     hora_fecho: '15:30:00',
+    telefone: '+351200000002',
     menus: [
       {
         precoMenuCompleto: null,
@@ -106,6 +109,7 @@ const RESTAURANTES = [
     longitude: -8.7327,
     hora_abertura: '11:30:00',
     hora_fecho: '15:00:00',
+    telefone: '+351200000003',
     menus: [
       {
         precoMenuCompleto: 10,
@@ -137,6 +141,7 @@ const RESTAURANTES = [
     longitude: -8.7459,
     hora_abertura: '12:00:00',
     hora_fecho: '15:00:00',
+    telefone: '+351200000004',
     menus: [
       {
         precoMenuCompleto: 9.5,
@@ -167,6 +172,7 @@ const RESTAURANTES = [
     longitude: -8.7423,
     hora_abertura: '12:00:00',
     hora_fecho: '14:30:00',
+    telefone: '+351200000005',
     menus: [
       {
         precoMenuCompleto: 7.5,
@@ -197,6 +203,7 @@ const RESTAURANTES = [
     longitude: -8.7471,
     hora_abertura: '12:00:00',
     hora_fecho: '16:00:00',
+    telefone: '+351200000006',
     menus: [
       {
         precoMenuCompleto: null,
@@ -331,8 +338,7 @@ async function criar() {
           longitude: restaurante.longitude,
           hora_abertura: restaurante.hora_abertura,
           hora_fecho: restaurante.hora_fecho,
-          telefone: null,
-          foto_url: null,
+          telefone: restaurante.telefone,
         },
         { onConflict: 'dono_id' }
       );
@@ -368,7 +374,8 @@ async function publicar() {
         .single();
       if (erroDoMenu) throw new Error(erroDoMenu.message);
 
-      // começa sempre do zero: tira os pratos que lá estivessem e põe os do menu de hoje (nenhum esgotado)
+      // começa sempre do zero: tira os pratos que lá estivessem e põe os do menu de hoje, nenhum esgotado (até uma
+      // hora depois, a tarefa "esgotados-de-demonstracao" do Supabase marca dois esgotados e um nas últimas doses)
       const apagar = await cliente.from('pratos').delete().eq('menu_id', menu.id);
       if (apagar.error) throw new Error(apagar.error.message);
       const pratos = menuDeHoje.pratos.map(([nome, categoria, preco, etiquetas = []]) => ({ menu_id: menu.id, nome, categoria, preco, etiquetas }));

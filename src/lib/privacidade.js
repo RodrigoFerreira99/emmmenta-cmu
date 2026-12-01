@@ -7,7 +7,7 @@ export const PRIVACIDADE = [
     pontos: [
       'Da tua conta: nome, email e tipo de conta. A palavra-passe é guardada cifrada: ninguém a consegue ler.',
       'Se és restaurante: os dados do perfil, os menus e as fotografias que publicas. São públicos, porque é para isso que servem.',
-      'Se és cliente: em que restaurante disseste "Vou almoçar aqui" e em que dia. Só tu o vês; os outros veem apenas quantas pessoas vão. É apagado ao fim de 30 dias.',
+      'Se és cliente: em que restaurante disseste "Vou almoçar aqui" e em que dia. Na app só tu o vês; os outros veem apenas quantas pessoas vão. É apagado ao fim de 30 dias.',
     ],
   },
   {
