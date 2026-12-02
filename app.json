@@ -46,7 +46,8 @@
         {
           "microphonePermission": "A Emmmenta usa o microfone só quando carregas no botão para falar: para pesquisar pratos ou ditar o menu do dia."
         }
-      ]
+      ],
+      "expo-asset"
     ],
     "scheme": "emmmenta"
   }
