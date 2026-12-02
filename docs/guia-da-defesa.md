@@ -107,8 +107,7 @@ flowchart LR
 | Abanar para decidir (4 efeitos) | Acelerómetro (`expo-sensors`) + física a sério (Matter.js): tudo a cair, explosão, gravidade zero ou chuva de pratos; escolhe-se na Conta (guardado no telemóvel). | `src/lib/abanar.js`, `src/lib/queda.js`, `src/components/TudoACai.js` |
 | Favoritos, partilhar | Favoritos guardados só no telemóvel; janela de partilha do sistema. | `src/lib/favoritos.js`, `src/lib/partilhar.js` |
 | Mapa de calor 3D no Início | MapLibre numa WebView com os prédios do OpenStreetMap; o calor é a distância ou, com o ranking, onde vão mais estudantes. | `src/components/MapaDeCalor.js`, `src/lib/mapaDeCalor.js` |
-| Ranking dos estudantes | "Vou almoçar aqui" (um restaurante por dia), Top da semana, "N estudantes viram este restaurante hoje". A app só recebe números. **Os números dos restaurantes de demonstração são simulados.** | `src/services/idas.js`, `supabase/migracoes/2026-11-25-ranking-dos-estudantes.sql` |
-| Duelo de pratos | Torneio entre os pratos de hoje (quartos, meias, final). Cada jogo é uma luta: tocar num prato faz esse prato atacar e o outro arrefece; o que chega a 0 graus perde (`LutaDePratos`, `aplicarGolpe`). Cada vitória conta para "Os mais desejados hoje" de todos os estudantes; os níveis (Novato da cantina → Chef dos duelos) ficam no telemóvel. | `src/lib/duelo.js`, `src/components/DueloDePratos.js` |
+| Ranking dos estudantes | "Vou almoçar aqui" (um restaurante por dia), Top da semana, "Visto por N estudantes hoje". A app só recebe números. **Os números dos restaurantes de demonstração são simulados.** | `src/services/idas.js`, `supabase/migracoes/2026-11-25-ranking-dos-estudantes.sql` |
 | Pesquisar a falar | "Dizer em voz alta" no assistente: a função `voz` passa a voz a texto e a pesquisa por frase põe os filtros. | `src/components/PesquisaComIa.js`, `src/services/voz.js` |
 | Ver o prato na tua mesa | A câmara da app com o prato por cima, que se arrasta, aumenta e inclina com o telemóvel (`DeviceMotion`). Não é realidade aumentada com deteção de superfícies (precisava de um development build). | `src/components/PratoNaMesa.js`, `src/lib/mesa.js` |
 | Fotografia do prato recortada | A função `recortar-prato` pede ao remove.bg para tirar o fundo; o prato aparece a flutuar no calor. | `supabase/functions/recortar-prato/index.js` |
@@ -143,7 +142,7 @@ flowchart LR
 4. **Cliente:** estrelas → "sou celíaco, quero peixe" → a app põe os filtros sozinha.
 5. **Cliente:** abrir um restaurante → "English" → ouvir o menu → "Seguir a bússola".
 6. **Restaurante:** Painel → "QR code e cartaz para a porta" → **cliente** lê o QR no Início e abre o restaurante.
-7. **Cliente:** "Indeciso? Abana" (ou abanar o telemóvel; o efeito escolhe-se na Conta) e "Duelo de pratos".
+7. **Cliente:** abanar o telemóvel no Início (não há botão; o efeito escolhe-se na Conta → "Ao abanar o telemóvel").
 8. **Cliente:** "Com pressa" nos filtros; estrelas → "Dizer em voz alta".
 9. **Cliente:** num restaurante, "Ver o prato na tua mesa" (apontar para uma mesa).
 10. **Restaurante:** Perfil → "A cor da tua página" → o cliente vê a página com essa cor.
