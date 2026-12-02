@@ -376,7 +376,10 @@ export default function PaginaRestaurante() {
               {aTraduzir ? (
                 <ActivityIndicator color={cores.acento} />
               ) : (
-                <Text style={estilos.botaoDeIdiomaTexto}>{emIngles ? '🇵🇹 Português' : '🇬🇧 English'}</Text>
+                <View style={estilos.linhaDoIdioma}>
+                  <Icone name="globe-outline" size={18} color={cores.acento} />
+                  <Text style={estilos.botaoDeIdiomaTexto}>{emIngles ? 'Português' : 'English'}</Text>
+                </View>
               )}
             </Pressable>
           ) : null}
@@ -485,7 +488,7 @@ const estilos = StyleSheet.create({
     backgroundColor: cores.superficie,
   },
   linha: { flexDirection: 'row', alignItems: 'flex-start', gap: espaco.m },
-  linhaTitulo: { fontSize: 12, color: cores.textoSecundario },
+  linhaTitulo: { fontSize: 12, fontFamily: fontes.normal, color: cores.textoSecundario },
   nota: { ...texto.pequeno, fontFamily: fontes.semi },
   notaBoa: { color: cores.sucesso },
   linhaDoTitulo: { flexDirection: 'row', alignItems: 'flex-start', gap: espaco.m },
@@ -496,6 +499,7 @@ const estilos = StyleSheet.create({
   // minHeight 44: área de toque mínima (RNF06)
   botaoDeIdioma: { minHeight: 44, minWidth: 44, justifyContent: 'center', paddingHorizontal: espaco.s },
   botaoDeIdiomaTexto: { ...texto.pequeno, fontFamily: fontes.negrito, color: cores.acento },
+  linhaDoIdioma: { flexDirection: 'row', alignItems: 'center', gap: espaco.xs },
   aviso: { ...texto.pequeno, color: cores.erro },
   lista: { borderRadius: raio.xl, borderWidth: 1, borderColor: cores.linha, backgroundColor: cores.superficie, overflow: 'hidden' },
   prato: { flexDirection: 'row', alignItems: 'center', gap: espaco.m, paddingHorizontal: espaco.l, paddingVertical: espaco.m, minHeight: 56 },
@@ -503,7 +507,7 @@ const estilos = StyleSheet.create({
   pratoDireita: { alignItems: 'flex-end', gap: espaco.xs },
   pratoComLinha: { borderTopWidth: 1, borderTopColor: cores.linha },
   pratoNome: { ...texto.corpo, fontFamily: fontes.media },
-  pratoCategoria: { fontSize: 12, color: cores.textoSecundario },
+  pratoCategoria: { fontSize: 12, fontFamily: fontes.normal, color: cores.textoSecundario },
   pratoPreco: { ...texto.corpo, fontFamily: fontes.semi },
   riscado: { color: cores.textoTerciario, textDecorationLine: 'line-through' },
   destaque: { fontFamily: fontes.negrito, color: cores.acento },

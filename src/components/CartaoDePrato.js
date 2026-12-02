@@ -117,7 +117,7 @@ const estilos = StyleSheet.create({
   textos: { flex: 1, gap: 2 },
   nome: { ...texto.corpo, fontSize: 16, fontFamily: fontes.semi },
   riscado: { color: cores.textoTerciario, textDecorationLine: 'line-through' },
-  categoria: { fontSize: 12, color: cores.textoTerciario },
+  categoria: { fontFamily: fontes.normal, fontSize: 12, color: cores.textoTerciario },
   idas: { fontFamily: fontes.semi, fontSize: 12, color: cores.acentoTexto },
   linhaDoRestaurante: { flexDirection: 'row', alignItems: 'center', gap: espaco.xs },
   encolher: { flexShrink: 1 },

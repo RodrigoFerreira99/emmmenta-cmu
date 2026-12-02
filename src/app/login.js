@@ -290,7 +290,7 @@ const estilos = StyleSheet.create({
   opcao: { flex: 1, gap: 6, padding: 14, borderRadius: raio.l, backgroundColor: cores.superficie, borderWidth: 1.5, borderColor: cores.linha },
   opcaoAtiva: { backgroundColor: cores.acentoSuave, borderColor: cores.acento, borderWidth: 2 },
   opcaoTitulo: { fontSize: 15, fontFamily: fontes.semi, color: cores.texto },
-  opcaoDescricao: { fontSize: 12, color: cores.textoSecundario },
+  opcaoDescricao: { fontFamily: fontes.normal, fontSize: 12, color: cores.textoSecundario },
   mensagemErro: { ...texto.corpo, color: cores.erro },
   mensagemInfo: { ...texto.corpo, color: cores.sucesso },
   // minHeight 44: área de toque mínima (RNF06)

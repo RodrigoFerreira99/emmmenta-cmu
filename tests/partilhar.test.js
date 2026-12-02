@@ -36,7 +36,7 @@ describe('textoDoMenuDeHoje (restaurante)', () => {
   test('tem o nome, o dia, os pratos disponíveis com preço, o menu completo e a morada', () => {
     expect(textoDoMenuDeHoje({ restaurante: TASCA, menu: MENU, agora: TERCA })).toBe(
       [
-        '🍽️ Menu de hoje — Tasca do Sancho',
+        'Menu de hoje — Tasca do Sancho',
         'Terça-feira, 17 de novembro',
         '',
         '• Sopa de legumes — 1,50 €',
@@ -44,7 +44,7 @@ describe('textoDoMenuDeHoje (restaurante)', () => {
         '',
         'Menu completo: 9,00 €',
         '',
-        '📍 Rua Dom Sancho I, 120, Vila do Conde',
+        'Morada: Rua Dom Sancho I, 120, Vila do Conde',
         '',
         'Vê os pratos do dia perto de ti na Emmmenta.',
       ].join('\n')
@@ -55,7 +55,7 @@ describe('textoDoMenuDeHoje (restaurante)', () => {
     const texto = textoDoMenuDeHoje({ restaurante: { nome: 'Tasca' }, menu: { ...MENU, preco_menu_completo: null }, agora: TERCA });
     expect(texto).not.toContain('Frango assado');
     expect(texto).not.toContain('Menu completo');
-    expect(texto).not.toContain('📍');
+    expect(texto).not.toContain('Morada:');
   });
 });
 
@@ -65,7 +65,7 @@ describe('textoDoConvite (cliente)', () => {
       [
         'Almoçamos aqui? Tasca do Sancho (Portuguesa)',
         'Hoje: Sopa de legumes (1,50 €), Pescada cozida (8,50 €)',
-        '📍 Rua Dom Sancho I, 120, Vila do Conde',
+        'Morada: Rua Dom Sancho I, 120, Vila do Conde',
         'Direções: https://www.google.com/maps/dir/?api=1&destination=41.3643,-8.7375',
       ].join('\n')
     );

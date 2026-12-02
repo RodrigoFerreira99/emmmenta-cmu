@@ -3,6 +3,8 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useRef, use
 import { animarProximaMudanca } from '@/lib/animacoes';
 import { useAtualizar } from '@/lib/atualizar';
 import { useFavoritos } from '@/lib/favoritos';
+import { pratosComPressa } from '@/lib/pressa';
+import { useAgora } from '@/lib/relogio';
 import { buscarPopularidade, ordenarPorPopularidade } from '@/services/idas';
 import { estadoDaPermissao, lerLocalizacao, pedirPermissao } from '@/services/localizacao';
 import { ouvirLotacao } from '@/services/menus';
@@ -16,6 +18,7 @@ import {
   ouvirEntradasESaidas,
   RAIO_POR_OMISSAO_KM,
 } from '@/services/pratos';
+import { buscarHorarios } from '@/services/restaurantes';
 
 // RF05 / RF06 / RF07 — "pratos perto de mim", partilhado pelos separadores Início e Mapa.
 //
@@ -33,6 +36,7 @@ const PertoContext = createContext(null);
 // soFavoritos: mostrar só os pratos dos restaurantes favoritos (guardados no telemóvel, src/lib/favoritos.js)
 // ordem: 'distancia' (por omissão, RF05), 'preco' (mais barato primeiro) ou 'popular' (mais estudantes na última semana)
 // etiqueta: um valor de ETIQUETAS (por exemplo 'vegano') ou null
+// comPressa: só o que dá para almoçar já (a 5 min a pé, aberto, com mesa — src/lib/pressa.js)
 const FILTROS_INICIAIS = {
   raioKm: RAIO_POR_OMISSAO_KM,
   precoMax: null,
@@ -41,6 +45,7 @@ const FILTROS_INICIAIS = {
   pesquisa: '',
   soFavoritos: false,
   ordem: 'distancia',
+  comPressa: false,
 };
 // Ainda não há resposta nenhuma (ou a que havia era de ontem).
 const RESULTADO_VAZIO = { chave: null, base: null, pratos: [], erro: null };
@@ -138,7 +143,7 @@ export function PertoProvider({ children }) {
   const [filtros, setFiltros] = useState(FILTROS_INICIAIS);
   const mudarFiltros = useCallback((alteracoes) => {
     // a ordem e o "só favoritos" mudam a lista logo, no telemóvel: os cartões deslizam para o novo lugar
-    if ('ordem' in alteracoes || 'soFavoritos' in alteracoes) animarProximaMudanca();
+    if ('ordem' in alteracoes || 'soFavoritos' in alteracoes || 'comPressa' in alteracoes) animarProximaMudanca();
     setFiltros((atuais) => ({ ...atuais, ...alteracoes }));
   }, []);
   const limparFiltros = useCallback(() => setFiltros(FILTROS_INICIAIS), []);
@@ -164,7 +169,8 @@ export function PertoProvider({ children }) {
     (filtros.etiqueta !== null ? 1 : 0) +
     (filtros.pesquisa.trim() !== '' ? 1 : 0) +
     (filtros.soFavoritos ? 1 : 0) +
-    (filtros.ordem !== 'distancia' ? 1 : 0);
+    (filtros.ordem !== 'distancia' ? 1 : 0) +
+    (filtros.comPressa ? 1 : 0);
 
   // --- Pratos perto (RF05) -------------------------------------------------
   // Cada pedido novo aumenta o "numero". "silencioso" = pedido pela própria app (ao voltar, ou quando um restaurante
@@ -308,16 +314,40 @@ export function PertoProvider({ children }) {
     [popularidadeGuardada, idsDosRestaurantes]
   );
 
-  // "Só favoritos", "Mais barato primeiro" e "Mais populares" não precisam de ir à base de dados: os favoritos
-  // estão no telemóvel e a ordem muda-se aqui, na lista que já chegou (o ecrã muda logo, sem esperar pela rede).
+  // "Com pressa" precisa do horário de cada restaurante da lista (só se pede com o modo ligado). Se falhar,
+  // os restaurantes contam como abertos: o resto do modo (distância, esgotados, "Cheio agora") continua a valer.
+  const { comPressa } = filtros;
+  const [horariosGuardados, setHorariosGuardados] = useState({ ids: null, mapa: new Map() });
+  useEffect(() => {
+    if (!comPressa || !idsDosRestaurantes) return;
+    let ativo = true;
+    buscarHorarios(idsDosRestaurantes.split(','))
+      .then((mapa) => {
+        if (ativo) setHorariosGuardados({ ids: idsDosRestaurantes, mapa });
+      })
+      .catch(() => {
+        // sem horários, ninguém fica de fora por estar fechado (o motivo já ficou na consola)
+      });
+    return () => {
+      ativo = false;
+    };
+  }, [comPressa, idsDosRestaurantes]);
+  // a hora muda a cada minuto: um restaurante que fecha sai da lista sozinho. Sem o modo ligado, a hora não conta
+  // (senão a lista era refeita todos os minutos sem razão).
+  const minuto = useAgora().getTime();
+  const minutoParaPressa = comPressa ? minuto : 0;
+
+  // "Só favoritos", "Com pressa", "Mais barato primeiro" e "Mais populares" não precisam de ir à base de dados:
+  // os favoritos estão no telemóvel e a ordem muda-se aqui, na lista que já chegou (o ecrã muda logo).
   const { favoritos } = useFavoritos();
   const { soFavoritos, ordem } = filtros;
   const pratos = useMemo(() => {
-    const lista = soFavoritos ? resultado.pratos.filter((prato) => favoritos.has(prato.restaurante_id)) : resultado.pratos;
+    let lista = soFavoritos ? resultado.pratos.filter((prato) => favoritos.has(prato.restaurante_id)) : resultado.pratos;
+    if (comPressa) lista = pratosComPressa(lista, horariosGuardados.mapa, new Date(minutoParaPressa));
     if (ordem === 'preco') return ordenarPorPreco(lista);
     if (ordem === 'popular') return ordenarPorPopularidade(lista, popularidade);
     return lista;
-  }, [soFavoritos, ordem, favoritos, resultado.pratos, popularidade]);
+  }, [soFavoritos, comPressa, ordem, favoritos, resultado.pratos, popularidade, horariosGuardados, minutoParaPressa]);
 
   const valor = useMemo(
     () => ({

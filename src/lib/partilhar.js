@@ -20,12 +20,12 @@ const comMaiuscula = (frase) => frase.charAt(0).toUpperCase() + frase.slice(1);
  * "restaurante" é a linha da tabela restaurantes; "menu" é o que devolve buscarMenuDeHoje().
  */
 export function textoDoMenuDeHoje({ restaurante, menu, agora = new Date() }) {
-  const linhas = [`🍽️ Menu de hoje — ${restaurante.nome}`, comMaiuscula(diaPorExtenso(agora)), ''];
+  const linhas = [`Menu de hoje — ${restaurante.nome}`, comMaiuscula(diaPorExtenso(agora)), ''];
 
   for (const prato of disponiveis(menu)) linhas.push(`• ${prato.nome} — ${formatarPreco(prato.preco)}`);
   if (menu.preco_menu_completo) linhas.push('', `Menu completo: ${formatarPreco(menu.preco_menu_completo)}`);
 
-  if (restaurante.morada) linhas.push('', `📍 ${restaurante.morada}`);
+  if (restaurante.morada) linhas.push('', `Morada: ${restaurante.morada}`);
   linhas.push('', 'Vê os pratos do dia perto de ti na Emmmenta.');
   return linhas.join('\n');
 }
@@ -42,7 +42,7 @@ export function textoDoConvite({ restaurante, menu }) {
   if (pratos.length > 0) {
     linhas.push(`Hoje: ${pratos.map((prato) => `${prato.nome} (${formatarPreco(prato.preco)})`).join(', ')}`);
   }
-  if (restaurante.morada) linhas.push(`📍 ${restaurante.morada}`);
+  if (restaurante.morada) linhas.push(`Morada: ${restaurante.morada}`);
   linhas.push(`Direções: ${enderecoDasDirecoes('android', restaurante)}`);
   return linhas.join('\n');
 }

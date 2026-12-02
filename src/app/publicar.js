@@ -628,7 +628,7 @@ const estilos = StyleSheet.create({
   pratoAEditar: { backgroundColor: cores.acentoSuave },
   pratoInfo: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: espaco.m, paddingLeft: espaco.l, paddingVertical: espaco.m, minHeight: 56 },
   pratoNome: { ...texto.corpo, fontFamily: fontes.media },
-  pratoCategoria: { fontSize: 12, color: cores.textoSecundario },
+  pratoCategoria: { fontFamily: fontes.normal, fontSize: 12, color: cores.textoSecundario },
   miniatura: { width: 40, height: 40, borderRadius: raio.s, backgroundColor: cores.acentoSuave },
   pratoPreco: { ...texto.corpo, fontFamily: fontes.semi },
   pratoSemPreco: { ...texto.pequeno, color: cores.erro, fontFamily: fontes.semi },
@@ -642,5 +642,5 @@ const estilos = StyleSheet.create({
     borderTopColor: cores.linha,
     backgroundColor: cores.superficie,
   },
-  notaDaBarra: { fontSize: 12, color: cores.textoSecundario, textAlign: 'center' },
+  notaDaBarra: { fontFamily: fontes.normal, fontSize: 12, color: cores.textoSecundario, textAlign: 'center' },
 });

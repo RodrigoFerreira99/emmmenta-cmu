@@ -142,5 +142,5 @@ const estilos = StyleSheet.create({
   premido: { backgroundColor: cores.acentoSuave },
   nome: { ...texto.corpo, fontFamily: fontes.semi },
   comMenu: { color: cores.sucesso },
-  nota: { fontSize: 12, color: cores.textoSecundario },
+  nota: { fontFamily: fontes.normal, fontSize: 12, color: cores.textoSecundario },
 });

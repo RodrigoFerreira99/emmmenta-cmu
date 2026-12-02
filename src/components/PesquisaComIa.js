@@ -111,6 +111,7 @@ const estilos = StyleSheet.create({
     borderWidth: 1.5,
     borderColor: cores.linha,
     fontSize: 16,
+    fontFamily: fontes.normal,
     color: cores.texto,
   },
   // 48 x 48: área de toque confortável (RNF06)
@@ -118,5 +119,5 @@ const estilos = StyleSheet.create({
   premido: { opacity: 0.7 },
   percebido: { ...texto.pequeno, color: cores.sucesso, fontFamily: fontes.semi },
   erro: { ...texto.pequeno, color: cores.erro },
-  nota: { fontSize: 12, color: cores.textoSecundario },
+  nota: { fontFamily: fontes.normal, fontSize: 12, color: cores.textoSecundario },
 });

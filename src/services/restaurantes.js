@@ -239,6 +239,26 @@ export async function buscarRestaurantesPorIds(ids) {
 }
 
 /**
+ * Modo "Com pressa" — o horário de almoço de cada restaurante da lista (a lista dos pratos não o traz).
+ * Devolve um Map: id → { abertura: '12:00:00', fecho: '15:00:00' } (os que não têm horário não aparecem).
+ */
+export async function buscarHorarios(ids) {
+  const validos = [...new Set((ids ?? []).filter((id) => UUID.test(String(id))))];
+  if (validos.length === 0) return new Map();
+  try {
+    const { data, error } = await supabase.from('restaurantes').select('id, hora_abertura, hora_fecho').in('id', validos);
+    if (error) throw error;
+    return new Map(
+      (data ?? [])
+        .filter((linha) => linha.hora_abertura && linha.hora_fecho)
+        .map((linha) => [linha.id, { abertura: linha.hora_abertura, fecho: linha.hora_fecho }])
+    );
+  } catch (erro) {
+    throw traduzirErro(erro);
+  }
+}
+
+/**
  * RF02 — cria o restaurante na primeira vez e atualiza-o nas seguintes. Devolve a linha guardada.
  *
  * Usa "upsert": a base de dados tenta inserir e, se já existir uma linha com o mesmo dono_id

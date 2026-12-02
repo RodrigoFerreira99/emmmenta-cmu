@@ -17,6 +17,7 @@ import { Botao, Carregar, Ecra } from '@/components/ui';
 import { useAuth } from '@/context/AuthContext';
 import { usePerto } from '@/context/PertoContext';
 import { ouvirAbanoes } from '@/lib/abanar';
+import { MINUTOS_COM_PRESSA } from '@/lib/pressa';
 import { saudacao } from '@/lib/datas';
 import { ZONA_DA_DEMONSTRACAO } from '@/lib/zonas';
 import { topDaSemana } from '@/services/idas';
@@ -126,7 +127,9 @@ export default function Inicio() {
     const raioMaior = OPCOES_DE_RAIO_KM.find((km) => km > filtros.raioKm);
     const haOutrosFiltros = filtros.precoMax !== null || filtros.categoria !== null || filtros.pesquisa.trim() !== '';
     let mensagem = haOutrosFiltros ? `Nenhum prato de hoje corresponde ao que procuras ${perto}.` : `Ainda não há pratos publicados hoje ${perto}.`;
-    if (filtros.soFavoritos) {
+    if (filtros.comPressa) {
+      mensagem = `Nada dá para almoçar já: não há nenhum restaurante aberto e com mesa a menos de ${MINUTOS_COM_PRESSA} minutos a pé${haOutrosFiltros ? ' com estes filtros' : ''}.`;
+    } else if (filtros.soFavoritos) {
       mensagem =
         favoritos.size === 0
           ? 'Ainda não tens restaurantes favoritos. Abre um restaurante e toca no coração para o guardar.'
@@ -138,6 +141,9 @@ export default function Inicio() {
         <Text style={[texto.corpo, estilos.textoCentro]}>{mensagem}</Text>
         {raioMaior ? (
           <Botao tipo="secundario" icone="resize-outline" titulo={`Procurar até ${raioMaior} km`} onPress={() => mudarFiltros({ raioKm: raioMaior })} />
+        ) : null}
+        {filtros.comPressa ? (
+          <Botao tipo="secundario" icone="time-outline" titulo="Desligar o modo com pressa" onPress={() => mudarFiltros({ comPressa: false })} />
         ) : null}
         {filtrosAtivos > 0 ? <Botao tipo="secundario" icone="close-outline" titulo="Limpar filtros" onPress={limparFiltros} /> : null}
         {/* quem experimenta a app longe da ESMAD (em casa, na defesa…) vê logo os restaurantes de demonstração */}
@@ -220,7 +226,7 @@ export default function Inicio() {
           ) : null}
           <PecaQueCai id="contagem" registar={registar} style={estilos.encolher}>
             <Text style={estilos.contagem}>
-              {pratos.length === 1 ? '1 prato' : `${pratos.length} pratos`} {perto}
+              {pratos.length === 1 ? '1 prato' : `${pratos.length} pratos`} {filtros.comPressa ? `a menos de ${MINUTOS_COM_PRESSA} min a pé, para já` : perto}
             </Text>
           </PecaQueCai>
         </View>

@@ -186,7 +186,7 @@ const estilos = StyleSheet.create({
   moldura: { height: 260, borderRadius: raio.l, overflow: 'hidden', backgroundColor: cores.acentoSuave },
   mapa: { flex: 1 },
   linhaDaAtribuicao: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', columnGap: espaco.xs },
-  atribuicao: { fontSize: 12, color: cores.textoSecundario },
+  atribuicao: { fontFamily: fontes.normal, fontSize: 12, color: cores.textoSecundario },
   atribuicaoLigacao: { fontSize: 12, color: cores.acento, fontFamily: fontes.semi, textDecorationLine: 'underline' },
   // minHeight 44: área de toque mínima (RNF06)
   ligacao: { alignSelf: 'flex-start', justifyContent: 'center', minHeight: 44 },

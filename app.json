@@ -5,7 +5,8 @@
     "version": "1.0.0",
     "orientation": "portrait",
     "icon": "./assets/icon.png",
-    "userInterfaceStyle": "light",
+    "userInterfaceStyle": "dark",
+    "backgroundColor": "#07040F",
     "ios": {
       "supportsTablet": true
     },
@@ -34,12 +35,18 @@
         "expo-image-picker",
         {
           "photosPermission": "A Emmmenta precisa de acesso às fotografias para escolheres a foto do teu restaurante.",
-          "cameraPermission": "A Emmmenta precisa da câmara para tirares a foto do teu restaurante."
+          "cameraPermission": "A Emmmenta usa a câmara para fotografar o restaurante, os pratos e o menu, ler QR codes e ver um prato na tua mesa."
         }
       ],
       "expo-font",
       "expo-sharing",
-      "expo-localization"
+      "expo-localization",
+      [
+        "expo-audio",
+        {
+          "microphonePermission": "A Emmmenta usa o microfone só quando carregas no botão para falar: para pesquisar pratos ou ditar o menu do dia."
+        }
+      ]
     ],
     "scheme": "emmmenta"
   }

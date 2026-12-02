@@ -57,6 +57,10 @@ const mockFavoritos = { ids: new Set() };
 jest.mock('@/lib/favoritos', () => ({
   useFavoritos: () => ({ favoritos: mockFavoritos.ids, eFavorito: (id) => mockFavoritos.ids.has(id), alternarFavorito: jest.fn() }),
 }));
+// os horários dos restaurantes (modo "Com pressa"): por omissão, todos abertos das 12h às 15h
+jest.mock('@/services/restaurantes', () => ({
+  buscarHorarios: jest.fn(async (ids) => new Map(ids.map((id) => [id, { abertura: '00:00:00', fecho: '23:59:00' }]))),
+}));
 jest.mock('@/services/localizacao', () => ({ estadoDaPermissao: jest.fn(), pedirPermissao: jest.fn(), lerLocalizacao: jest.fn() }));
 // a lotação em tempo real ("Há mesa" / "Cheio agora") também é simulada: aoMudarLotacao guarda quem está a ouvir
 const mockLotacao = { aoMudar: null };
@@ -563,6 +567,31 @@ describe('Início — a lista mantém-se atual sozinha', () => {
     await abrir();
     await screen.findByText('Onde queres almoçar?');
     expect(ouvirEntradasESaidas).not.toHaveBeenCalled();
+  });
+});
+
+describe('Início — modo "Com pressa"', () => {
+  test('liga e desliga: fica só o que está a 5 minutos a pé (a Francesinha esgotada e o Café a 1,4 km saem)', async () => {
+    await abrir();
+    await screen.findByLabelText(CARTAO_DO_BACALHAU);
+    const pressa = screen.getByRole('switch', { name: /^Com pressa/ });
+    await fireEvent.press(pressa);
+    expect(await screen.findByText('2 pratos a menos de 5 min a pé, para já')).toBeTruthy();
+    expect(screen.queryByLabelText(/^Francesinha/)).toBeNull();
+    expect(pressa.props.accessibilityState).toEqual({ checked: true });
+
+    await fireEvent.press(pressa);
+    expect(await screen.findByText('3 pratos a menos de 2 km de ti')).toBeTruthy();
+  });
+
+  test('se nada der, explica e deixa desligar', async () => {
+    buscarPratosPerto.mockResolvedValue([FRANCESINHA]);
+    await abrir();
+    await screen.findByLabelText(/^Francesinha/);
+    await fireEvent.press(screen.getByRole('switch', { name: /^Com pressa/ }));
+    expect(await screen.findByText(/Nada dá para almoçar já/)).toBeTruthy();
+    await fireEvent.press(screen.getByRole('button', { name: 'Desligar o modo com pressa' }));
+    expect(await screen.findByLabelText(/^Francesinha/)).toBeTruthy();
   });
 });
 
