@@ -50,6 +50,9 @@
   "jest": {
     "preset": "jest-expo",
     "testTimeout": 20000,
+    "setupFiles": [
+      "<rootDir>/tests/configurar.js"
+    ],
     "testMatch": [
       "<rootDir>/tests/**/*.test.js"
     ],

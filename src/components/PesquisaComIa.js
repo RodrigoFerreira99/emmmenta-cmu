@@ -1,12 +1,14 @@
 import { useEffect, useRef, useState } from 'react';
 import { ActivityIndicator, Keyboard, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 
+import { BotaoDeFalar } from '@/components/BotaoDeFalar';
 import { Icone } from '@/components/Icone';
 import { vibrarLeve } from '@/lib/vibrar';
 import { descreverFiltros, interpretarPesquisa } from '@/services/assistente';
+import { ouvirPesquisa } from '@/services/voz';
 import { cores, espaco, fontes, raio, texto } from '@/theme';
 
-// Pesquisa por frase (com IA): o cliente escreve — ou dita, com o microfone do teclado — o que lhe
+// Pesquisa por frase (com IA): o cliente escreve — ou diz em voz alta, com o botão "Falar" (ideia 26) — o que lhe
 // apetece ("peixe até 8 € aqui perto") e a app põe os filtros sozinha. Mostra sempre o que percebeu,
 // para o cliente confirmar. Se a IA não responder, as regras simples do telemóvel tentam perceber.
 //
@@ -26,14 +28,15 @@ export function PesquisaComIa({ aoAplicar }) {
     };
   }, []);
 
-  async function procurar() {
+  // "texto" vem da voz (ideia 26); sem ele, usa-se o que está escrito no campo
+  async function procurar(texto = frase) {
     if (aPensar) return;
     Keyboard.dismiss();
     setErro(null);
     setPercebido(null);
     setAPensar(true);
     try {
-      const { filtros, comIa } = await interpretarPesquisa(frase);
+      const { filtros, comIa } = await interpretarPesquisa(texto);
       if (!montado.current) return;
       aoAplicar(filtros);
       vibrarLeve();
@@ -60,12 +63,12 @@ export function PesquisaComIa({ aoAplicar }) {
           placeholderTextColor={cores.textoTerciario}
           accessibilityLabel="Diz o que te apetece"
           returnKeyType="search"
-          onSubmitEditing={procurar}
+          onSubmitEditing={() => procurar()}
           maxLength={200}
           style={estilos.campo}
         />
         <Pressable
-          onPress={procurar}
+          onPress={() => procurar()}
           disabled={aPensar}
           accessibilityRole="button"
           accessibilityLabel="Procurar com o assistente"
@@ -75,6 +78,24 @@ export function PesquisaComIa({ aoAplicar }) {
           {aPensar ? <ActivityIndicator color={cores.textoInverso} /> : <Icone name="arrow-forward" size={20} color={cores.textoInverso} />}
         </Pressable>
       </View>
+
+      {/* ideia 26: dizer em voz alta; o que se ouviu vai para o campo e é procurado logo */}
+      <BotaoDeFalar
+        titulo="Dizer em voz alta"
+        maximoSegundos={20}
+        aoErro={setErro}
+        aoGravar={async (uri) => {
+          setErro(null);
+          try {
+            const ouvido = await ouvirPesquisa(uri);
+            if (!montado.current) return;
+            setFrase(ouvido);
+            await procurar(ouvido);
+          } catch (falha) {
+            if (montado.current) setErro(falha.message);
+          }
+        }}
+      />
 
       {percebido ? (
         <Text style={estilos.percebido} accessibilityRole="alert">
@@ -87,7 +108,7 @@ export function PesquisaComIa({ aoAplicar }) {
           {erro}
         </Text>
       ) : null}
-      <Text style={estilos.nota}>Usa inteligência artificial (Groq): o que escreves aqui é enviado só para perceber o pedido.</Text>
+      <Text style={estilos.nota}>Usa inteligência artificial (Groq): o que escreves ou dizes aqui é enviado só para perceber o pedido.</Text>
     </View>
   );
 }

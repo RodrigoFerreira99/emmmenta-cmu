@@ -1,11 +1,13 @@
 import { useEffect, useRef, useState } from 'react';
 import { ActivityIndicator, StyleSheet, Text, View } from 'react-native';
 
+import { BotaoDeFalar } from '@/components/BotaoDeFalar';
 import { CameraNaApp } from '@/components/CameraNaApp';
 import { Icone } from '@/components/Icone';
 import { Botao } from '@/components/ui';
 import { escolherDaGaleria, pedirAcessoACamara } from '@/lib/fotografias';
 import { lerMenuDaFoto } from '@/services/lerMenu';
+import { ouvirMenu } from '@/services/voz';
 import { cores, espaco, raio, texto } from '@/theme';
 
 // Cartão "Tens o menu escrito num quadro ou numa folha?" do ecrã Publicar menu.
@@ -84,7 +86,7 @@ export function LerMenuDaFoto({ aoLer }) {
         <Text style={[texto.subtitulo, estilos.ocuparTudo]}>Tens o menu num quadro ou numa folha?</Text>
       </View>
       <Text style={texto.pequeno}>
-        Tira-lhe uma fotografia e a app escreve os pratos por ti. Confirmas tudo antes de publicar.
+        Tira-lhe uma fotografia, ou dita-o em voz alta, e a app escreve os pratos por ti. Confirmas tudo antes de publicar.
       </Text>
 
       {aLer ? (
@@ -102,6 +104,26 @@ export function LerMenuDaFoto({ aoLer }) {
           </View>
         </View>
       )}
+
+      {/* ideia 40: ditar o menu, por exemplo "bacalhau à brás oito e meio, sopa de legumes um e cinquenta" */}
+      {!aLer ? (
+        <BotaoDeFalar
+          titulo="Ditar o menu"
+          maximoSegundos={90}
+          aoErro={mostrarErro}
+          aoGravar={async (uri) => {
+            setAviso(null);
+            try {
+              const ouvido = await ouvirMenu(uri);
+              if (!montado.current) return;
+              setCorreuMal(false);
+              setAviso(`Ouvi: «${ouvido.texto}». ${aoLer(ouvido)}`);
+            } catch (erro) {
+              if (montado.current) mostrarErro(erro.message);
+            }
+          }}
+        />
+      ) : null}
 
       {aviso ? (
         <Text style={correuMal ? estilos.erro : estilos.sucesso} accessibilityRole="alert">
