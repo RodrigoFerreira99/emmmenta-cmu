@@ -6,19 +6,16 @@ import { EFEITO_POR_OMISSAO, EFEITOS_DO_ABANAR } from '@/lib/queda';
 // Preferências do cliente que ficam só neste telemóvel (num pequeno ficheiro, preferencias.json), como os
 // favoritos (src/lib/favoritos.js): não vão para a base de dados e mais ninguém as vê.
 //
-// O que há: o efeito de quando se abana o telemóvel no Início (efeitoDoAbanar, um valor de EFEITOS_DO_ABANAR) e
-// quantos torneios do duelo de pratos o estudante já acabou (torneios, para o nível: src/lib/duelo.js).
+// O que há: o efeito de quando se abana o telemóvel no Início (efeitoDoAbanar, um valor de EFEITOS_DO_ABANAR).
 // Uso num ecrã:  const { preferencias, mudarPreferencia } = usePreferencias();
 
 const NOME_DO_FICHEIRO = 'preferencias.json';
 
 // os valores que cada preferência pode ter (um valor desconhecido, por exemplo de uma versão antiga, é ignorado)
 const VALORES = { efeitoDoAbanar: EFEITOS_DO_ABANAR.map((efeito) => efeito.valor) };
-// as preferências que são números inteiros (0 ou mais)
-const NUMEROS = ['torneios'];
-export const PREFERENCIAS_POR_OMISSAO = { efeitoDoAbanar: EFEITO_POR_OMISSAO, torneios: 0 };
+export const PREFERENCIAS_POR_OMISSAO = { efeitoDoAbanar: EFEITO_POR_OMISSAO };
 
-const valido = (chave, valor) => (NUMEROS.includes(chave) ? Number.isInteger(valor) && valor >= 0 : Boolean(VALORES[chave]?.includes(valor)));
+const valido = (chave, valor) => Boolean(VALORES[chave]?.includes(valor));
 
 /** Fica só com as preferências conhecidas e com valores válidos; o resto passa ao valor por omissão. */
 export function limparPreferencias(guardadas) {
@@ -73,18 +70,6 @@ export async function mudarPreferencia(chave, valor) {
     avisar();
     throw new Error('Não foi possível guardar a escolha neste telemóvel.');
   }
-}
-
-/** Mais um torneio acabado (duelo de pratos). Devolve quantos são agora. Se não der para gravar, conta na mesma no ecrã. */
-export async function contarTorneio() {
-  await carregar();
-  const agora = preferencias.torneios + 1;
-  try {
-    await mudarPreferencia('torneios', agora);
-  } catch {
-    // sem espaço no telemóvel: o nível não sobe desta vez, o jogo continua
-  }
-  return agora;
 }
 
 /** As preferências para um ecrã: o ecrã volta a ser desenhado sempre que mudam. */

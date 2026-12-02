@@ -42,10 +42,9 @@ beforeEach(() => {
 
 describe('limparPreferencias', () => {
   test('só ficam valores conhecidos; o resto passa ao valor por omissão', () => {
-    expect(preferencias.limparPreferencias({ efeitoDoAbanar: 'chuva', torneios: 4, outra: 1 })).toEqual({ efeitoDoAbanar: 'chuva', torneios: 4 });
-    expect(preferencias.limparPreferencias({ efeitoDoAbanar: 'fogo-de-artificio', torneios: -2 })).toEqual({ efeitoDoAbanar: 'cair', torneios: 0 });
-    expect(preferencias.limparPreferencias({ torneios: 2.5 })).toEqual({ efeitoDoAbanar: 'cair', torneios: 0 });
-    expect(preferencias.limparPreferencias(null)).toEqual({ efeitoDoAbanar: 'cair', torneios: 0 });
+    expect(preferencias.limparPreferencias({ efeitoDoAbanar: 'chuva', outra: 1 })).toEqual({ efeitoDoAbanar: 'chuva' });
+    expect(preferencias.limparPreferencias({ efeitoDoAbanar: 'fogo-de-artificio' })).toEqual({ efeitoDoAbanar: 'cair' });
+    expect(preferencias.limparPreferencias(null)).toEqual({ efeitoDoAbanar: 'cair' });
   });
 });
 
@@ -56,7 +55,7 @@ describe('Quando abanas o telemóvel', () => {
     await fireEvent.press(screen.getByRole('radio', { name: 'Chuva de pratos' }));
     expect(screen.getByRole('radio', { name: 'Chuva de pratos' }).props.accessibilityState).toEqual({ selected: true });
     expect(screen.getByText(/Os pratos de hoje caem do céu/)).toBeTruthy();
-    expect(JSON.parse(mockDisco.conteudo)).toEqual({ efeitoDoAbanar: 'chuva', torneios: 0 });
+    expect(JSON.parse(mockDisco.conteudo)).toEqual({ efeitoDoAbanar: 'chuva' });
   });
 
   test('abre com o que estava guardado', async () => {
@@ -72,14 +71,6 @@ describe('Quando abanas o telemóvel', () => {
     await fireEvent.press(screen.getByRole('radio', { name: 'Explosão' }));
     expect(screen.getByText('Não foi possível guardar a escolha neste telemóvel.')).toBeTruthy();
     expect(screen.getByRole('radio', { name: 'Tudo a cair' }).props.accessibilityState).toEqual({ selected: true });
-  });
-});
-
-describe('contarTorneio (níveis do duelo de pratos)', () => {
-  test('cada torneio acabado soma um e fica guardado', async () => {
-    mockDisco.conteudo = JSON.stringify({ torneios: 2 });
-    await expect(preferencias.contarTorneio()).resolves.toBe(3);
-    expect(JSON.parse(mockDisco.conteudo).torneios).toBe(3);
   });
 });
 

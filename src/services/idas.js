@@ -22,11 +22,16 @@ export function descreverIdasDeHoje(quantos) {
   return quantos === 1 ? '1 estudante vai almoçar aqui hoje' : `${quantos} estudantes vão almoçar aqui hoje`;
 }
 
-/** Ideia 38: "1 estudante viu este restaurante hoje" / "8 estudantes viram este restaurante hoje"; com 0, null. */
+/**
+ * Ideia 38: quantos estudantes abriram a página do restaurante hoje. Para os clientes: "Visto por 8 estudantes hoje"
+ * (diz que o sítio interessa, sem dizer quem lá vai estar); para o dono: "8 estudantes viram o teu restaurante hoje".
+ * Com 0, null.
+ */
 export function descreverVistasDeHoje(quantos, { doDono = false } = {}) {
   if (!quantos) return null;
-  const sitio = doDono ? 'o teu restaurante' : 'este restaurante';
-  return quantos === 1 ? `1 estudante viu ${sitio} hoje` : `${quantos} estudantes viram ${sitio} hoje`;
+  const estudantes = quantos === 1 ? '1 estudante' : `${quantos} estudantes`;
+  if (doDono) return quantos === 1 ? '1 estudante viu o teu restaurante hoje' : `${estudantes} viram o teu restaurante hoje`;
+  return `Visto por ${estudantes} hoje`;
 }
 
 /** "1 estudante esta semana" / "34 estudantes esta semana"; com 0, null. */
@@ -112,4 +117,22 @@ export async function marcarIda(restauranteId) {
 export async function desmarcarIda() {
   const { error } = await supabase.rpc('desmarcar_ida');
   if (error) throw traduzirErro(error);
+}
+
+/**
+ * Conta do cliente: as idas deste estudante nos últimos 30 dias (a regra de segurança só deixa ler as próprias).
+ * Devolve uma lista de { restaurante_id, dia }.
+ */
+export async function buscarMinhasIdas() {
+  const [ano, mes, dia] = hojeEmLisboa().split('-').map(Number);
+  const desde = new Date(Date.UTC(ano, mes - 1, dia - 30)).toISOString().slice(0, 10);
+  const { data, error } = await supabase.from('idas').select('restaurante_id, dia').gte('dia', desde);
+  if (error) throw traduzirErro(error);
+  return data ?? [];
+}
+
+/** Os números do perfil: quantos almoços marcados e em quantos restaurantes diferentes. */
+export function resumoDasIdas(idas) {
+  const lista = idas ?? [];
+  return { almocos: lista.length, restaurantes: new Set(lista.map((ida) => ida.restaurante_id)).size };
 }

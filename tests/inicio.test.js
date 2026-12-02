@@ -5,7 +5,6 @@ import { router } from 'expo-router';
 import Inicio from '@/app/(cliente)/index';
 import { PertoProvider } from '@/context/PertoContext';
 import { estadoDaPermissao, lerLocalizacao, pedirPermissao } from '@/services/localizacao';
-import { registarDuelo } from '@/services/duelos';
 import { buscarPopularidade } from '@/services/idas';
 import { buscarPratosPerto, ESPERA_PELOS_PRATOS_MS, ouvirAlteracoesPratos, ouvirEntradasESaidas } from '@/services/pratos';
 
@@ -58,11 +57,9 @@ const mockFavoritos = { ids: new Set() };
 jest.mock('@/lib/favoritos', () => ({
   useFavoritos: () => ({ favoritos: mockFavoritos.ids, eFavorito: (id) => mockFavoritos.ids.has(id), alternarFavorito: jest.fn() }),
 }));
-// duelo de pratos: a base de dados e o nível do estudante são simulados
-jest.mock('@/services/duelos', () => ({ registarDuelo: jest.fn(async () => {}), buscarVitorias: jest.fn(async () => new Map()) }));
+// a preferência do efeito do abanar é simulada
 jest.mock('@/lib/preferencias', () => ({
-  usePreferencias: () => ({ preferencias: { efeitoDoAbanar: 'cair', torneios: 0 } }),
-  contarTorneio: async () => 1,
+  usePreferencias: () => ({ preferencias: { efeitoDoAbanar: 'cair' } }),
 }));
 // os horários dos restaurantes (modo "Com pressa"): por omissão, todos abertos das 12h às 15h
 jest.mock('@/services/restaurantes', () => ({
@@ -408,18 +405,11 @@ describe('Início — abanar para decidir (tudo cai e abre o restaurante que cal
   // o restaurante que calhou abre com "calhou" (a página mostra "Hoje almoças aqui")
   const ABRIR_O_QUE_CALHOU = { pathname: '/restaurante/[id]', params: { id: 'r1', distancia: '0.35', calhou: '1' } };
 
-  test('"Indeciso? Abana o telemóvel" escolhe um prato principal disponível e, depois do calor, abre o restaurante', async () => {
+  test('não há botão de abanar no Início (o ecrã fica só com os pratos)', async () => {
     await abrir();
     await screen.findByLabelText(CARTAO_DO_BACALHAU);
-
-    // o toque só "acaba" depois de tudo cair e do calor encher o ecrã (pouco mais de 2 segundos)
-    const antes = Date.now();
-    await fireEvent.press(screen.getByRole('button', { name: 'Escolhe por mim (também podes abanar o telemóvel)' }));
-    expect(Date.now() - antes).toBeGreaterThanOrEqual(1900);
-    // abre-se o restaurante: o único prato principal disponível é o bacalhau, da Tasca
-    expect(router.push).toHaveBeenCalledWith(ABRIR_O_QUE_CALHOU);
-    // e logo a seguir o calor sai (a página do restaurante fica à frente)
-    await waitFor(() => expect(screen.queryByLabelText('A escolher o teu almoço')).toBeNull());
+    expect(screen.queryByRole('button', { name: /Escolhe por mim|Abana/ })).toBeNull();
+    expect(screen.queryByText(/Indeciso/)).toBeNull();
   });
 
   test('abanar o telemóvel também decide (e um movimento normal não)', async () => {
@@ -433,14 +423,16 @@ describe('Início — abanar para decidir (tudo cai e abre o restaurante que cal
 
     await act(async () => mockAcelerometro.ouvinte({ x: 2.4, y: 0.8, z: 1.1 })); // abanão: mais de 2 g
     await waitFor(() => expect(mockAcelerometro.ouvinte).toBeNull()); // enquanto cai deixa de ouvir
+    // abre-se o restaurante: o único prato principal disponível é o bacalhau, da Tasca
     await waitFor(() => expect(router.push).toHaveBeenCalledWith(ABRIR_O_QUE_CALHOU), { timeout: 4000 });
+    // e logo a seguir o calor sai (a página do restaurante fica à frente)
+    await waitFor(() => expect(screen.queryByLabelText('A escolher o teu almoço')).toBeNull());
   });
 
-  test('sem pratos disponíveis não há botão nem se ouve o acelerómetro', async () => {
+  test('sem pratos disponíveis não se ouve o acelerómetro', async () => {
     buscarPratosPerto.mockResolvedValue([FRANCESINHA]); // esgotado
     await abrir();
     await screen.findByText('Francesinha');
-    expect(screen.queryByRole('button', { name: /Escolhe por mim/ })).toBeNull();
     expect(mockAcelerometro.ouvinte).toBeNull();
   });
 });
@@ -577,25 +569,6 @@ describe('Início — a lista mantém-se atual sozinha', () => {
   });
 });
 
-describe('Início — duelo de pratos (ideia 23)', () => {
-  test('o botão abre o torneio; escolher dois pratos dá o campeão e conta para o ranking', async () => {
-    await abrir();
-    await screen.findByLabelText(CARTAO_DO_BACALHAU);
-    await fireEvent.press(screen.getByRole('button', { name: 'Duelo de pratos' }));
-    // só o Bacalhau está disponível como prato principal; com a sopa são 2 pratos: uma final
-    expect(await screen.findByText('FINAL')).toBeTruthy();
-    // a luta: o Bacalhau ataca até a sopa arrefecer (4 a 6 golpes)
-    for (let i = 0; i < 8 && !screen.queryByText('ARREFECEU!'); i++) {
-      await fireEvent.press(screen.getByRole('button', { name: /^Atacar com Bacalhau à Brás/ }));
-    }
-    expect(await screen.findByText('O TEU CAMPEÃO DE HOJE', {}, { timeout: 3000 })).toBeTruthy();
-    expect(registarDuelo).toHaveBeenCalledWith('p1', 'p2');
-
-    await fireEvent.press(screen.getByRole('button', { name: 'Ver o menu do restaurante' }));
-    expect(router.push).toHaveBeenCalledWith({ pathname: '/restaurante/[id]', params: { id: 'r1', distancia: '0.35' } });
-  });
-});
-
 describe('Início — modo "Com pressa"', () => {
   test('liga e desliga: fica só o que está a 5 minutos a pé (a Francesinha esgotada e o Café a 1,4 km saem)', async () => {
     await abrir();
@@ -669,16 +642,17 @@ describe('Início — sempre algo para ver (restaurantes de demonstração)', ()
 });
 
 describe('Início — ranking dos estudantes', () => {
-  test('mostra o Top da semana, quantos vão hoje em cada cartão, e a ordem "Mais populares"', async () => {
+  test('mostra o Top da semana, quantos viram cada restaurante hoje (e não quantos vão), e a ordem "Mais populares"', async () => {
     // o Café Central (r2) tem mais estudantes do que a Tasca (r1), apesar de estar mais longe
-    buscarPopularidade.mockResolvedValue(new Map([['r1', { hoje: 2, semana: 5 }], ['r2', { hoje: 7, semana: 31 }]]));
+    buscarPopularidade.mockResolvedValue(new Map([['r1', { hoje: 2, semana: 5, vistas: 9 }], ['r2', { hoje: 7, semana: 31, vistas: 40 }]]));
     const CAFE_DISPONIVEL = { ...FRANCESINHA, esgotado: false };
     buscarPratosPerto.mockResolvedValue([SOPA, BACALHAU, CAFE_DISPONIVEL]);
     await abrir();
     expect(await screen.findByText('TOP DA SEMANA ENTRE ESTUDANTES')).toBeTruthy();
     expect(screen.getByRole('button', { name: /^1.º Café Central, 31 estudantes esta semana, 7 hoje/ })).toBeTruthy();
     expect(screen.getByRole('button', { name: /^2.º Tasca do Manuel/ })).toBeTruthy();
-    expect(screen.getAllByText('2 estudantes vão hoje').length).toBeGreaterThan(0); // nos cartões da Tasca
+    expect(screen.getAllByText('Visto por 9 estudantes hoje').length).toBeGreaterThan(0); // nos cartões da Tasca
+    expect(screen.queryByText(/vão hoje/)).toBeNull();
 
     // "Mais populares": a francesinha do Café passa para o topo da lista
     await fireEvent.press(screen.getByRole('button', { name: /Mostrar a ordem e os filtros/ }));

@@ -4,7 +4,6 @@ import { AccessibilityInfo, FlatList, Pressable, RefreshControl, StyleSheet, Tex
 
 import { CartaoDePrato } from '@/components/CartaoDePrato';
 import { DestaqueMaisBarato } from '@/components/DestaqueMaisBarato';
-import { DueloDePratos } from '@/components/DueloDePratos';
 import { BotaoDoLocal, EscolherLocal } from '@/components/EscolherLocal';
 import { ListaFantasma } from '@/components/Esqueleto';
 import { FiltrosDePratos } from '@/components/FiltrosDePratos';
@@ -25,7 +24,7 @@ import { saudacao } from '@/lib/datas';
 import { ZONA_DA_DEMONSTRACAO } from '@/lib/zonas';
 import { topDaSemana } from '@/services/idas';
 import { almocoMaisBarato, escolherAoAcaso, OPCOES_DE_RAIO_KM, pratosParaSortear } from '@/services/pratos';
-import { cores, espaco, fontes, raio, texto } from '@/theme';
+import { cores, espaco, raio, texto } from '@/theme';
 
 // Ecrã 2 · Início (RF05, RF07) — responsável: André
 //
@@ -34,8 +33,9 @@ import { cores, espaco, fontes, raio, texto } from '@/theme';
 //  1. O PertoContext sabe onde procurar (localização ou zona escolhida), os filtros e os pratos.
 //  2. Este ecrã só desenha: cabeçalho com o sítio, pesquisa e filtros (RF07) e a lista (RF05).
 //  3. Tocar num prato abre a página do restaurante: chega-se a um menu com 1 toque (RNF06).
-//  4. Extras: o mapa de calor 3D, o destaque "o almoço mais barato perto de ti" e o "abanar para
-//     decidir" (botão "Indeciso? Abana o telemóvel" ou abanar mesmo): tudo cai e abre o restaurante que calhou.
+//  4. Extras: o mapa de calor 3D, o destaque "o almoço mais barato perto de ti" e o "abanar para decidir":
+//     abanar o telemóvel faz tudo cair e abre o restaurante que calhou. Não há botão no ecrã (o Início fica só com
+//     os pratos); quem quiser saber, vê "Ao abanar o telemóvel" na Conta.
 export default function Inicio() {
   const {
     local,
@@ -57,7 +57,6 @@ export default function Inicio() {
   const [aMudarLocal, setAMudarLocal] = useState(false);
   const [aCair, setACair] = useState(false); // o "abanar" está a acontecer (tudo a cair)?
   const [aLerQr, setALerQr] = useState(false); // o leitor do QR code de um restaurante está aberto?
-  const [emDuelo, setEmDuelo] = useState(false); // o duelo de pratos (ideia 23) está aberto?
   const { registar, cair, camada } = useTudoACair();
   const { preferencias } = usePreferencias();
 
@@ -203,29 +202,6 @@ export default function Inicio() {
       <PecaQueCai id="filtros" registar={registar}>
         <FiltrosDePratos />
       </PecaQueCai>
-      {haPratosParaSortear ? (
-        <View style={estilos.linhaDosJogos}>
-          {/* "Indeciso? Abana o telemóvel": diz que se pode abanar (e também funciona com um toque) */}
-          <PecaQueCai id="abana" registar={registar}>
-            <Pressable
-              onPress={decidir}
-              accessibilityRole="button"
-              accessibilityLabel="Escolhe por mim (também podes abanar o telemóvel)"
-              style={estilos.abana}
-            >
-              <Icone name="vibrar" size={20} color={cores.acento} />
-              <Text style={estilos.abanaTexto}>Indeciso? Abana</Text>
-            </Pressable>
-          </PecaQueCai>
-          {/* ideia 23: o duelo de pratos (um torneio entre os pratos de hoje) */}
-          <PecaQueCai id="duelo" registar={registar}>
-            <Pressable onPress={() => setEmDuelo(true)} accessibilityRole="button" accessibilityLabel="Duelo de pratos" style={estilos.abana}>
-              <Icone name="duelo" size={20} color={cores.acento} />
-              <Text style={estilos.abanaTexto}>Duelo de pratos</Text>
-            </Pressable>
-          </PecaQueCai>
-        </View>
-      ) : null}
       {/* ranking dos estudantes: onde mais estudantes foram almoçar esta semana */}
       {top.length > 0 ? (
         <PecaQueCai id="top" registar={registar}>
@@ -256,16 +232,6 @@ export default function Inicio() {
 
   return (
     <Ecra>
-      <DueloDePratos
-        visivel={emDuelo}
-        aoFechar={() => setEmDuelo(false)}
-        pratos={pratos}
-        aoAbrir={(prato) => {
-          setEmDuelo(false);
-          abrirRestaurante(prato);
-        }}
-      />
-
       <LerQr
         visivel={aLerQr}
         aoFechar={() => setALerQr(false)}
@@ -283,7 +249,7 @@ export default function Inicio() {
             <CartaoDePrato
               prato={item}
               favorito={favoritos.has(item.restaurante_id)}
-              idasHoje={popularidade.get(item.restaurante_id)?.hoje ?? 0}
+              vistasHoje={popularidade.get(item.restaurante_id)?.vistas ?? 0}
               onPress={() => abrirRestaurante(item)}
             />
           </PecaQueCai>
@@ -337,21 +303,6 @@ const estilos = StyleSheet.create({
   ocuparTudo: { flex: 1 },
   // as peças pequenas (texto, botões) só ocupam a largura do que têm, para caírem com o tamanho certo
   encolher: { alignSelf: 'flex-start' },
-  // "Indeciso? Abana o telemóvel" (minHeight 44: área de toque mínima, RNF06)
-  abana: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    alignSelf: 'flex-start',
-    gap: espaco.s,
-    minHeight: 44,
-    paddingHorizontal: espaco.l,
-    borderRadius: raio.pilula,
-    borderWidth: 1,
-    borderColor: cores.acento,
-    backgroundColor: cores.acentoSuave,
-  },
-  abanaTexto: { fontFamily: fontes.semi, fontSize: 14, color: cores.texto },
-  linhaDosJogos: { flexDirection: 'row', flexWrap: 'wrap', gap: espaco.s },
   separador: { height: espaco.m },
   vazio: { gap: espaco.l, paddingTop: espaco.xxl },
   demonstracao: { gap: espaco.s, marginTop: espaco.s },

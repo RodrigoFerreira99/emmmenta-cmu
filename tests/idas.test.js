@@ -76,8 +76,9 @@ describe('textos', () => {
   });
 
   test('ideia 38: quantos estudantes viram o restaurante hoje (para os clientes e para o dono)', () => {
-    expect(descreverVistasDeHoje(1)).toBe('1 estudante viu este restaurante hoje');
-    expect(descreverVistasDeHoje(8)).toBe('8 estudantes viram este restaurante hoje');
+    expect(descreverVistasDeHoje(1)).toBe('Visto por 1 estudante hoje');
+    expect(descreverVistasDeHoje(8)).toBe('Visto por 8 estudantes hoje');
+    expect(descreverVistasDeHoje(1, { doDono: true })).toBe('1 estudante viu o teu restaurante hoje');
     expect(descreverVistasDeHoje(8, { doDono: true })).toBe('8 estudantes viram o teu restaurante hoje');
     expect(descreverVistasDeHoje(0)).toBeNull();
   });
@@ -138,7 +139,7 @@ describe('VouAlmocarAqui (página do restaurante)', () => {
     mockBase.respostaRpc = (nome) => (nome === 'popularidade_dos_restaurantes' ? { data: [{ restaurante_id: 'r1', hoje: 5, semana: 25, vistas: 18 }], error: null } : { data: null, error: null });
     await render(<VouAlmocarAqui restauranteId="r1" />);
     expect(await screen.findByText(/^5 estudantes vão almoçar aqui hoje/)).toBeTruthy();
-    expect(screen.getByText('18 estudantes viram este restaurante hoje')).toBeTruthy();
+    expect(screen.getByText('Visto por 18 estudantes hoje')).toBeTruthy();
     expect(screen.getByText(/25 estudantes esta semana/)).toBeTruthy();
 
     await fireEvent.press(screen.getByRole('button', { name: 'Vou almoçar aqui hoje' }));

@@ -9,7 +9,6 @@ export const PRIVACIDADE = [
       'Se és restaurante: os dados do perfil, os menus e as fotografias que publicas. São públicos, porque é para isso que servem.',
       'Se és cliente: em que restaurante disseste "Vou almoçar aqui" e em que dia. Na app só tu o vês; os outros veem apenas quantas pessoas vão. É apagado ao fim de 30 dias.',
       'Se és cliente: que restaurantes abriste hoje, para contar quantos estudantes viram cada um (os outros só veem o número). Apaga-se no dia seguinte.',
-      'Se és cliente: as escolhas do duelo de pratos ("este prato ganhou àquele"), para o ranking dos mais desejados. Os outros só veem números. Apagam-se ao fim de 30 dias.',
     ],
   },
   {

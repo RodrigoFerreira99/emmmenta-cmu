@@ -4,7 +4,7 @@ import { Icone } from '@/components/Icone';
 import { ImagemDoPrato } from '@/components/ImagemDoPrato';
 import { useAgora } from '@/lib/relogio';
 import { descreverLotacao, lotacaoAtual, nomeDaCategoria } from '@/services/menus';
-import { descreverIdasDeHoje } from '@/services/idas';
+import { descreverVistasDeHoje } from '@/services/idas';
 import { descreverEtiquetas, formatarDistancia, formatarPreco } from '@/services/pratos';
 import { cores, espaco, fontes, raio, texto } from '@/theme';
 
@@ -17,8 +17,9 @@ import { cores, espaco, fontes, raio, texto } from '@/theme';
 //   prato     uma linha devolvida por buscarPratosPerto()
 //   onPress   função chamada ao tocar (abre a página do restaurante)
 //   favorito  true se o restaurante estiver nos favoritos (aparece um coração ao lado do nome)
-//   idasHoje  quantos estudantes disseram que vão almoçar a este restaurante hoje (ranking dos estudantes)
-export function CartaoDePrato({ prato, onPress, favorito = false, idasHoje = 0 }) {
+//   vistasHoje  quantos estudantes abriram a página deste restaurante hoje ("Visto por 8 estudantes hoje"). Não se diz
+//               quantos vão lá almoçar: no cartão, isso parecia dizer a quem não quer companhia que o sítio vai estar cheio.
+export function CartaoDePrato({ prato, onPress, favorito = false, vistasHoje = 0 }) {
   const esgotado = prato.esgotado;
   const ultimasDoses = prato.ultimas_doses && !esgotado;
   const distancia = formatarDistancia(prato.distancia_km);
@@ -31,7 +32,7 @@ export function CartaoDePrato({ prato, onPress, favorito = false, idasHoje = 0 }
     ultimasDoses ? 'últimas doses' : null,
     etiquetas || null,
     lotacao ? descreverLotacao(lotacao) : null,
-    descreverIdasDeHoje(idasHoje),
+    descreverVistasDeHoje(vistasHoje),
   ]
     .filter(Boolean)
     .join(', ');
@@ -63,11 +64,11 @@ export function CartaoDePrato({ prato, onPress, favorito = false, idasHoje = 0 }
         <Text style={estilos.categoria} numberOfLines={1}>
           {[nomeDaCategoria(prato.categoria), etiquetas].filter(Boolean).join(' · ')}
         </Text>
-        {/* ranking dos estudantes: quantos disseram que vão almoçar a este restaurante hoje */}
-        {idasHoje > 0 ? (
+        {/* ideia 38: quantos estudantes viram a página deste restaurante hoje */}
+        {vistasHoje > 0 ? (
           <View style={estilos.linhaDoRestaurante}>
-            <Icone name="calor" size={12} color={cores.acento} />
-            <Text style={estilos.idas}>{idasHoje === 1 ? '1 estudante vai hoje' : `${idasHoje} estudantes vão hoje`}</Text>
+            <Icone name="eye-outline" size={12} color={cores.textoSecundario} />
+            <Text style={estilos.vistas}>{descreverVistasDeHoje(vistasHoje)}</Text>
           </View>
         ) : null}
       </View>
@@ -118,7 +119,7 @@ const estilos = StyleSheet.create({
   nome: { ...texto.corpo, fontSize: 16, fontFamily: fontes.semi },
   riscado: { color: cores.textoTerciario, textDecorationLine: 'line-through' },
   categoria: { fontFamily: fontes.normal, fontSize: 12, color: cores.textoTerciario },
-  idas: { fontFamily: fontes.semi, fontSize: 12, color: cores.acentoTexto },
+  vistas: { fontFamily: fontes.normal, fontSize: 12, color: cores.textoSecundario },
   linhaDoRestaurante: { flexDirection: 'row', alignItems: 'center', gap: espaco.xs },
   encolher: { flexShrink: 1 },
   cheio: { color: cores.erro, fontFamily: fontes.semi },
