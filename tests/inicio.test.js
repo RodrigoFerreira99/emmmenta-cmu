@@ -5,6 +5,7 @@ import { router } from 'expo-router';
 import Inicio from '@/app/(cliente)/index';
 import { PertoProvider } from '@/context/PertoContext';
 import { estadoDaPermissao, lerLocalizacao, pedirPermissao } from '@/services/localizacao';
+import { registarDuelo } from '@/services/duelos';
 import { buscarPopularidade } from '@/services/idas';
 import { buscarPratosPerto, ESPERA_PELOS_PRATOS_MS, ouvirAlteracoesPratos, ouvirEntradasESaidas } from '@/services/pratos';
 
@@ -56,6 +57,12 @@ jest.mock('expo-sensors', () => ({
 const mockFavoritos = { ids: new Set() };
 jest.mock('@/lib/favoritos', () => ({
   useFavoritos: () => ({ favoritos: mockFavoritos.ids, eFavorito: (id) => mockFavoritos.ids.has(id), alternarFavorito: jest.fn() }),
+}));
+// duelo de pratos: a base de dados e o nível do estudante são simulados
+jest.mock('@/services/duelos', () => ({ registarDuelo: jest.fn(async () => {}), buscarVitorias: jest.fn(async () => new Map()) }));
+jest.mock('@/lib/preferencias', () => ({
+  usePreferencias: () => ({ preferencias: { efeitoDoAbanar: 'cair', torneios: 0 } }),
+  contarTorneio: async () => 1,
 }));
 // os horários dos restaurantes (modo "Com pressa"): por omissão, todos abertos das 12h às 15h
 jest.mock('@/services/restaurantes', () => ({
@@ -567,6 +574,22 @@ describe('Início — a lista mantém-se atual sozinha', () => {
     await abrir();
     await screen.findByText('Onde queres almoçar?');
     expect(ouvirEntradasESaidas).not.toHaveBeenCalled();
+  });
+});
+
+describe('Início — duelo de pratos (ideia 23)', () => {
+  test('o botão abre o torneio; escolher dois pratos dá o campeão e conta para o ranking', async () => {
+    await abrir();
+    await screen.findByLabelText(CARTAO_DO_BACALHAU);
+    await fireEvent.press(screen.getByRole('button', { name: 'Duelo de pratos' }));
+    // só o Bacalhau está disponível como prato principal; com a sopa são 2 pratos: uma final
+    expect(await screen.findByText('FINAL')).toBeTruthy();
+    await fireEvent.press(screen.getByRole('button', { name: /^Escolher Bacalhau à Brás/ }));
+    expect(await screen.findByText('O TEU CAMPEÃO DE HOJE')).toBeTruthy();
+    expect(registarDuelo).toHaveBeenCalledWith('p1', 'p2');
+
+    await fireEvent.press(screen.getByRole('button', { name: 'Ver o menu do restaurante' }));
+    expect(router.push).toHaveBeenCalledWith({ pathname: '/restaurante/[id]', params: { id: 'r1', distancia: '0.35' } });
   });
 });
 

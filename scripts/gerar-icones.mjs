@@ -14,6 +14,7 @@ const NOMES = [
   'tag', 'printer', 'qr-code', 'arrow-clockwise', 'repeat', 'arrows-out', 'fork-knife', 'smiley-sad', 'magnifying-glass',
   'paper-plane-right', 'share-network', 'sparkle', 'stop-circle', 'storefront', 'clock', 'trash', 'speaker-high', 'person-simple-walk',
   'link', 'warning', 'vibrate', 'fire', 'sun', 'moon', 'bell', 'globe', 'thermometer',
+  'trophy', 'sword', 'microphone', 'cube-focus',
 ];
 const PESOS = { duotone: 'd', fill: 'f' };
 

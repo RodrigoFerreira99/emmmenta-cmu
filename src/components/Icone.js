@@ -78,6 +78,12 @@ export const CORRESPONDENCIA = {
   sol: ['sun', 'd'],
   lua: ['moon', 'd'],
   termometro: ['thermometer', 'd'],
+  // duelo de pratos, falar com a app e ver o prato na mesa
+  'trophy-outline': ['trophy', 'd'],
+  duelo: ['sword', 'd'],
+  'mic-outline': ['microphone', 'd'],
+  mic: ['microphone', 'f'],
+  'cube-outline': ['cube-focus', 'd'],
 };
 
 // Devolve os traços a desenhar, ou null se o nome não existir.

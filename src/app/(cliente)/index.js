@@ -4,6 +4,7 @@ import { AccessibilityInfo, FlatList, Pressable, RefreshControl, StyleSheet, Tex
 
 import { CartaoDePrato } from '@/components/CartaoDePrato';
 import { DestaqueMaisBarato } from '@/components/DestaqueMaisBarato';
+import { DueloDePratos } from '@/components/DueloDePratos';
 import { BotaoDoLocal, EscolherLocal } from '@/components/EscolherLocal';
 import { ListaFantasma } from '@/components/Esqueleto';
 import { FiltrosDePratos } from '@/components/FiltrosDePratos';
@@ -56,6 +57,7 @@ export default function Inicio() {
   const [aMudarLocal, setAMudarLocal] = useState(false);
   const [aCair, setACair] = useState(false); // o "abanar" está a acontecer (tudo a cair)?
   const [aLerQr, setALerQr] = useState(false); // o leitor do QR code de um restaurante está aberto?
+  const [emDuelo, setEmDuelo] = useState(false); // o duelo de pratos (ideia 23) está aberto?
   const { registar, cair, camada } = useTudoACair();
   const { preferencias } = usePreferencias();
 
@@ -202,18 +204,27 @@ export default function Inicio() {
         <FiltrosDePratos />
       </PecaQueCai>
       {haPratosParaSortear ? (
-        // "Indeciso? Abana o telemóvel": diz que se pode abanar (e também funciona com um toque)
-        <PecaQueCai id="abana" registar={registar} style={estilos.encolher}>
-          <Pressable
-            onPress={decidir}
-            accessibilityRole="button"
-            accessibilityLabel="Escolhe por mim (também podes abanar o telemóvel)"
-            style={estilos.abana}
-          >
-            <Icone name="vibrar" size={20} color={cores.acento} />
-            <Text style={estilos.abanaTexto}>Indeciso? Abana o telemóvel</Text>
-          </Pressable>
-        </PecaQueCai>
+        <View style={estilos.linhaDosJogos}>
+          {/* "Indeciso? Abana o telemóvel": diz que se pode abanar (e também funciona com um toque) */}
+          <PecaQueCai id="abana" registar={registar}>
+            <Pressable
+              onPress={decidir}
+              accessibilityRole="button"
+              accessibilityLabel="Escolhe por mim (também podes abanar o telemóvel)"
+              style={estilos.abana}
+            >
+              <Icone name="vibrar" size={20} color={cores.acento} />
+              <Text style={estilos.abanaTexto}>Indeciso? Abana</Text>
+            </Pressable>
+          </PecaQueCai>
+          {/* ideia 23: o duelo de pratos (um torneio entre os pratos de hoje) */}
+          <PecaQueCai id="duelo" registar={registar}>
+            <Pressable onPress={() => setEmDuelo(true)} accessibilityRole="button" accessibilityLabel="Duelo de pratos" style={estilos.abana}>
+              <Icone name="duelo" size={20} color={cores.acento} />
+              <Text style={estilos.abanaTexto}>Duelo de pratos</Text>
+            </Pressable>
+          </PecaQueCai>
+        </View>
       ) : null}
       {/* ranking dos estudantes: onde mais estudantes foram almoçar esta semana */}
       {top.length > 0 ? (
@@ -245,6 +256,16 @@ export default function Inicio() {
 
   return (
     <Ecra>
+      <DueloDePratos
+        visivel={emDuelo}
+        aoFechar={() => setEmDuelo(false)}
+        pratos={pratos}
+        aoAbrir={(prato) => {
+          setEmDuelo(false);
+          abrirRestaurante(prato);
+        }}
+      />
+
       <LerQr
         visivel={aLerQr}
         aoFechar={() => setALerQr(false)}
@@ -330,6 +351,7 @@ const estilos = StyleSheet.create({
     backgroundColor: cores.acentoSuave,
   },
   abanaTexto: { fontFamily: fontes.semi, fontSize: 14, color: cores.texto },
+  linhaDosJogos: { flexDirection: 'row', flexWrap: 'wrap', gap: espaco.s },
   separador: { height: espaco.m },
   vazio: { gap: espaco.l, paddingTop: espaco.xxl },
   demonstracao: { gap: espaco.s, marginTop: espaco.s },
