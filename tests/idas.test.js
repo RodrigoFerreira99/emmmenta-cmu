@@ -9,9 +9,11 @@ import {
   buscarPopularidade,
   descreverIdasDaSemana,
   descreverIdasDeHoje,
+  descreverVistasDeHoje,
   desmarcarIda,
   marcarIda,
   ordenarPorPopularidade,
+  registarVista,
   topDaSemana,
 } from '@/services/idas';
 
@@ -72,6 +74,13 @@ describe('textos', () => {
     expect(descreverIdasDaSemana(34)).toBe('34 estudantes esta semana');
     expect(descreverIdasDaSemana(undefined)).toBeNull();
   });
+
+  test('ideia 38: quantos estudantes viram o restaurante hoje (para os clientes e para o dono)', () => {
+    expect(descreverVistasDeHoje(1)).toBe('1 estudante viu este restaurante hoje');
+    expect(descreverVistasDeHoje(8)).toBe('8 estudantes viram este restaurante hoje');
+    expect(descreverVistasDeHoje(8, { doDono: true })).toBe('8 estudantes viram o teu restaurante hoje');
+    expect(descreverVistasDeHoje(0)).toBeNull();
+  });
 });
 
 describe('ordem "Mais populares" e Top da semana', () => {
@@ -97,7 +106,7 @@ describe('base de dados', () => {
     mockBase.respostaRpc = { data: [{ restaurante_id: 'r1', hoje: 2, semana: 9 }], error: null };
     const mapa = await buscarPopularidade(['r1', 'r1', 'r2', null]);
     expect(mockBase.rpc).toEqual([{ nome: 'popularidade_dos_restaurantes', argumentos: { ids: ['r1', 'r2'] } }]);
-    expect(mapa.get('r1')).toEqual({ hoje: 2, semana: 9 });
+    expect(mapa.get('r1')).toEqual({ hoje: 2, semana: 9, vistas: 0 });
     expect(mapa.has('r2')).toBe(false);
     await expect(buscarPopularidade([])).resolves.toEqual(new Map()); // sem restaurantes, nem pergunta
     expect(mockBase.rpc).toHaveLength(1);
@@ -113,6 +122,11 @@ describe('base de dados', () => {
     expect(mockBase.filtros.dia).toMatch(/^\d{4}-\d{2}-\d{2}$/);
   });
 
+  test('registarVista chama a função da base de dados com o restaurante', async () => {
+    await registarVista('r9');
+    expect(mockBase.rpc).toEqual([{ nome: 'registar_vista', argumentos: { restaurante: 'r9' } }]);
+  });
+
   test('um erro da base de dados chega em português', async () => {
     mockBase.respostaRpc = { data: null, error: { message: 'new row violates row-level security policy', code: '42501' } };
     await expect(marcarIda('r1')).rejects.toThrow(Error);
@@ -121,9 +135,10 @@ describe('base de dados', () => {
 
 describe('VouAlmocarAqui (página do restaurante)', () => {
   test('mostra quantos vão, marca com um toque (o número sobe) e desmarca com outro', async () => {
-    mockBase.respostaRpc = (nome) => (nome === 'popularidade_dos_restaurantes' ? { data: [{ restaurante_id: 'r1', hoje: 5, semana: 25 }], error: null } : { data: null, error: null });
+    mockBase.respostaRpc = (nome) => (nome === 'popularidade_dos_restaurantes' ? { data: [{ restaurante_id: 'r1', hoje: 5, semana: 25, vistas: 18 }], error: null } : { data: null, error: null });
     await render(<VouAlmocarAqui restauranteId="r1" />);
     expect(await screen.findByText(/^5 estudantes vão almoçar aqui hoje/)).toBeTruthy();
+    expect(screen.getByText('18 estudantes viram este restaurante hoje')).toBeTruthy();
     expect(screen.getByText(/25 estudantes esta semana/)).toBeTruthy();
 
     await fireEvent.press(screen.getByRole('button', { name: 'Vou almoçar aqui hoje' }));

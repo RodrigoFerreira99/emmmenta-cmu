@@ -114,6 +114,7 @@ const VALIDO = {
   horaFecho: '15:00',
   telefone: '222 000 000',
   fotoUrl: null,
+  cor: null,
 };
 
 // Confirma que a promessa falha com uma mensagem em português que contém "pedaco".
@@ -217,6 +218,7 @@ describe('restauranteParaFormulario', () => {
     horaFecho: '',
     telefone: '',
     fotoUrl: null,
+    cor: null,
   };
 
   test('sem restaurante devolve o formulário vazio', () => {
@@ -241,6 +243,7 @@ describe('restauranteParaFormulario', () => {
       hora_fecho: '15:30:00',
       telefone: '+351912345678',
       foto_url: 'https://f/x.jpg',
+      cor: 'mar',
     };
     expect(s.restauranteParaFormulario(linha)).toEqual({
       nome: 'Tasca',
@@ -252,6 +255,7 @@ describe('restauranteParaFormulario', () => {
       horaFecho: '15:30',
       telefone: '912 345 678',
       fotoUrl: 'https://f/x.jpg',
+      cor: 'mar',
     });
   });
 
@@ -351,7 +355,16 @@ describe('guardarRestaurante', () => {
       hora_fecho: '15:00:00',
       telefone: '+351222000000',
       foto_url: 'https://f/x.jpg',
+      cor: null,
     });
+  });
+
+  test('a cor da página (ideia 7): só as cores conhecidas', async () => {
+    mockEstado.resposta = { data: { id: 'r1' }, error: null };
+    await s.guardarRestaurante('u1', { ...VALIDO, cor: 'matcha' });
+    expect(mockEstado.ultimoUpsert.linha.cor).toBe('matcha');
+    expect(s.validarRestaurante({ ...VALIDO, cor: 'arco-iris' })).toEqual({ cor: 'Escolhe uma das cores.' });
+    expect(s.validarRestaurante({ ...VALIDO, cor: null })).toEqual({});
   });
 
   test('campos opcionais vazios vão como null', async () => {

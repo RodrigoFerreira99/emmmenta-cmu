@@ -5,6 +5,7 @@ import { Platform } from 'react-native';
 import { hojeEmLisboa, horaEmLisboa } from '@/lib/datas';
 import { traduzirErro, traduzirErroDeFuncao } from '@/lib/erros';
 import { supabase } from '@/lib/supabase';
+import { CORES_DOS_RESTAURANTES } from '@/theme';
 
 // RF02 — Perfil do restaurante.
 // Tudo o que o ecrã precisa para ler, validar e guardar o restaurante está aqui.
@@ -30,6 +31,7 @@ const FORMULARIO_VAZIO = {
   horaFecho: '',
   telefone: '',
   fotoUrl: null,
+  cor: null, // a cor da página do restaurante (ideia 7): uma chave de CORES_DOS_RESTAURANTES, ou null
 };
 
 // Aceita 00:00 até 23:59, sempre com dois dígitos de cada lado.
@@ -114,6 +116,7 @@ export function restauranteParaFormulario(linha) {
     horaFecho: horaParaEcra(linha.hora_fecho),
     telefone: telefoneParaEcra(linha.telefone),
     fotoUrl: linha.foto_url ?? null,
+    cor: linha.cor ?? null,
   };
 }
 
@@ -162,6 +165,8 @@ export function validarRestaurante(dados) {
     erros.telefone = 'Escreve um número português com 9 dígitos.';
   }
 
+  if (dados.cor && !(dados.cor in CORES_DOS_RESTAURANTES)) erros.cor = 'Escolhe uma das cores.';
+
   return erros;
 }
 
@@ -201,7 +206,7 @@ export async function buscarRestaurante(id) {
   try {
     const { data, error } = await supabase
       .from('restaurantes')
-      .select('id, nome, tipo_cozinha, morada, latitude, longitude, hora_abertura, hora_fecho, telefone, foto_url')
+      .select('id, nome, tipo_cozinha, morada, latitude, longitude, hora_abertura, hora_fecho, telefone, foto_url, cor')
       .eq('id', id)
       .maybeSingle();
     if (error) throw error;
@@ -282,6 +287,7 @@ export async function guardarRestaurante(donoId, dados) {
     hora_fecho: horaParaBd(dados.horaFecho),
     telefone: normalizarTelefone(dados.telefone), // null se o campo estiver vazio
     foto_url: dados.fotoUrl ?? null,
+    cor: dados.cor ?? null,
   };
 
   try {

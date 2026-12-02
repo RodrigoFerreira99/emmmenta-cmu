@@ -1,4 +1,4 @@
-import { paletaDoCalor } from '@/theme';
+import { cores, CORES_DOS_RESTAURANTES, paletaDoCalor } from '@/theme';
 
 // Contas com cores (sem rede): a cor de uma "temperatura" e o contraste entre duas cores.
 
@@ -31,6 +31,12 @@ export function calorDoPrato({ distanciaKm, esgotado = false }) {
   if (esgotado) return 0.3;
   const km = Math.max(0, Number(distanciaKm) || 0);
   return Math.max(0.5, Math.min(1, 1.05 - km * 0.25));
+}
+
+// A cor da página de um restaurante (ideia 7): a que o restaurante escolheu (restaurantes.cor) ou, sem nenhuma,
+// o calor normal da app. Devolve { nome, acento, paleta: [forte, médio, fraco] }.
+export function corDoRestaurante(chave) {
+  return CORES_DOS_RESTAURANTES[chave] ?? { nome: 'Calor', acento: cores.acento, paleta: [corDoCalor(0.74), corDoCalor(0.46), corDoCalor(0.3)] };
 }
 
 // Contraste entre duas cores, como nas regras de acessibilidade (WCAG): de 1 (igual) a 21 (preto e branco).

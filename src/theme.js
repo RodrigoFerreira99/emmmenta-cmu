@@ -98,3 +98,15 @@ export const estiloDoMapaEscuro = [
   { featureType: 'water', elementType: 'geometry', stylers: [{ color: '#0b1033' }] },
   { featureType: 'landscape.man_made', elementType: 'geometry', stylers: [{ color: '#1c1432' }] },
 ];
+
+// Cores que um restaurante pode escolher para a sua página (ideia 7, guardada em restaurantes.cor).
+// Sem cor escolhida (null), a página usa o calor normal da app. "acento" é para ícones, preços e etiquetas
+// (contraste verificado em tests/tema.test.js); "paleta" são as três cores do foco de luz da capa, do centro
+// (forte) para fora (fraco).
+export const CORES_DOS_RESTAURANTES = {
+  brasa: { nome: 'Brasa', acento: '#FF6B4A', paleta: ['#FF7A4D', '#C8283A', '#5A0F2A'] },
+  mar: { nome: 'Mar', acento: '#4FC3F7', paleta: ['#5FD3FF', '#1F6FD1', '#16245E'] },
+  matcha: { nome: 'Matcha', acento: '#7BD88F', paleta: ['#8BE39B', '#2E9C6A', '#123F3A'] },
+  uva: { nome: 'Uva', acento: '#C792EA', paleta: ['#D9A0FF', '#8A3FD1', '#36145E'] },
+  sol: { nome: 'Sol', acento: '#FFD54A', paleta: ['#FFE066', '#F2A516', '#7A3B10'] },
+};

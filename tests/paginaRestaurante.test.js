@@ -9,6 +9,7 @@ import { abrirDirecoes, ligar } from '@/lib/ligacoes';
 import { traduzirPratos } from '@/services/assistente';
 import { calcularCaminhoAPe } from '@/services/caminho';
 import { estadoDaPermissao, lerLocalizacao, pedirPermissao } from '@/services/localizacao';
+import { registarVista } from '@/services/idas';
 import { buscarMenuDeHoje, ouvirLotacao } from '@/services/menus';
 import { ESPERA_PELOS_PRATOS_MS, ouvirAlteracoesPratos, ouvirEntradasESaidas } from '@/services/pratos';
 import { buscarRestaurante } from '@/services/restaurantes';
@@ -61,6 +62,13 @@ jest.mock('react-native-maps', () => {
 // A localização do telemóvel e o serviço de caminhos também são simulados.
 jest.mock('@/services/localizacao', () => ({ estadoDaPermissao: jest.fn(), pedirPermissao: jest.fn(), lerLocalizacao: jest.fn() }));
 jest.mock('@/services/caminho', () => ({ ...jest.requireActual('@/services/caminho'), calcularCaminhoAPe: jest.fn() }));
+// ideia 38: a vista é registada (simulado) e o botão "Vou almoçar aqui" não pede nada à base de dados
+jest.mock('@/services/idas', () => ({
+  ...jest.requireActual('@/services/idas'),
+  registarVista: jest.fn(async () => {}),
+  buscarPopularidade: jest.fn(async () => new Map()),
+  buscarMinhaIdaDeHoje: jest.fn(async () => null),
+}));
 jest.mock('@/services/assistente', () => ({
   ...jest.requireActual('@/services/assistente'),
   traduzirPratos: jest.fn(),
@@ -269,6 +277,22 @@ describe('Página do restaurante — o menu mantém-se atual sozinho', () => {
     buscarMenuDeHoje.mockRejectedValue(new Error('Sem ligação à internet.'));
     await act(async () => mockAtualizar.avisar({ mudouDeDia: false }));
     expect(screen.getByText('Caldo verde')).toBeTruthy();
+  });
+});
+
+describe('Página do restaurante — cor e vistas (ideias 7 e 38)', () => {
+  test('ao abrir, conta que este estudante viu o restaurante hoje', async () => {
+    await render(<PaginaRestaurante />);
+    await screen.findByText('Menu de hoje');
+    expect(registarVista).toHaveBeenCalledWith(ID);
+  });
+
+  test('com a cor do restaurante, os ícones ficam dessa cor', async () => {
+    buscarRestaurante.mockResolvedValue({ ...TASCA, cor: 'mar' });
+    await render(<PaginaRestaurante />);
+    await screen.findByText('Menu de hoje');
+    const desenho = JSON.stringify(screen.toJSON());
+    expect(desenho).toContain('#4FC3F7');
   });
 });
 

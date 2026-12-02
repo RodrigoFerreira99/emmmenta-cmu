@@ -3,7 +3,15 @@ import { ActivityIndicator, Pressable, StyleSheet, Text, View } from 'react-nati
 
 import { Icone } from '@/components/Icone';
 import { vibrarSucesso } from '@/lib/vibrar';
-import { buscarMinhaIdaDeHoje, buscarPopularidade, descreverIdasDaSemana, descreverIdasDeHoje, desmarcarIda, marcarIda } from '@/services/idas';
+import {
+  buscarMinhaIdaDeHoje,
+  buscarPopularidade,
+  descreverIdasDaSemana,
+  descreverIdasDeHoje,
+  descreverVistasDeHoje,
+  desmarcarIda,
+  marcarIda,
+} from '@/services/idas';
 import { cores, espaco, fontes, raio } from '@/theme';
 
 // "Vou almoçar aqui" (ranking dos estudantes): na página do restaurante, o estudante diz que vai lá
@@ -12,7 +20,7 @@ import { cores, espaco, fontes, raio } from '@/theme';
 //
 // Propriedades: restauranteId.
 export function VouAlmocarAqui({ restauranteId }) {
-  const [contas, setContas] = useState({ hoje: 0, semana: 0 });
+  const [contas, setContas] = useState({ hoje: 0, semana: 0, vistas: 0 });
   const [minhaIda, setMinhaIda] = useState(null); // id do restaurante onde vou hoje (ou null)
   const [aGuardar, setAGuardar] = useState(false);
   const [aviso, setAviso] = useState(null);
@@ -23,7 +31,7 @@ export function VouAlmocarAqui({ restauranteId }) {
     Promise.all([buscarPopularidade([restauranteId]), buscarMinhaIdaDeHoje()])
       .then(([popularidade, ida]) => {
         if (!montado.current) return;
-        setContas(popularidade.get(restauranteId) ?? { hoje: 0, semana: 0 });
+        setContas(popularidade.get(restauranteId) ?? { hoje: 0, semana: 0, vistas: 0 });
         setMinhaIda(ida);
       })
       .catch(() => {
@@ -42,7 +50,7 @@ export function VouAlmocarAqui({ restauranteId }) {
     // muda já no ecrã (fica mais rápido); se a base de dados recusar, volta atrás
     const antes = { contas, minhaIda };
     setMinhaIda(vou ? null : restauranteId);
-    setContas((atuais) => ({ hoje: Math.max(0, atuais.hoje + (vou ? -1 : 1)), semana: Math.max(0, atuais.semana + (vou ? -1 : 1)) }));
+    setContas((atuais) => ({ ...atuais, hoje: Math.max(0, atuais.hoje + (vou ? -1 : 1)), semana: Math.max(0, atuais.semana + (vou ? -1 : 1)) }));
     try {
       if (vou) await desmarcarIda();
       else {
@@ -62,6 +70,7 @@ export function VouAlmocarAqui({ restauranteId }) {
 
   const textoDeHoje = descreverIdasDeHoje(contas.hoje);
   const textoDaSemana = descreverIdasDaSemana(contas.semana);
+  const textoDasVistas = descreverVistasDeHoje(contas.vistas);
 
   return (
     <View style={estilos.caixa}>
@@ -72,6 +81,13 @@ export function VouAlmocarAqui({ restauranteId }) {
           {textoDaSemana ? <Text style={estilos.semana}>{`  ·  ${textoDaSemana}`}</Text> : null}
         </Text>
       </View>
+      {/* ideia 38: quantos estudantes abriram esta página hoje */}
+      {textoDasVistas ? (
+        <View style={estilos.contas}>
+          <Icone name="eye-outline" size={18} color={cores.textoSecundario} />
+          <Text style={estilos.vistas}>{textoDasVistas}</Text>
+        </View>
+      ) : null}
       <Pressable
         onPress={alternar}
         disabled={aGuardar}
@@ -104,6 +120,7 @@ const estilos = StyleSheet.create({
   contas: { flexDirection: 'row', alignItems: 'center', gap: espaco.s },
   contasTexto: { flex: 1, fontFamily: fontes.semi, fontSize: 14, color: cores.texto },
   semana: { fontFamily: fontes.normal, color: cores.textoSecundario },
+  vistas: { flex: 1, fontFamily: fontes.normal, fontSize: 14, color: cores.textoSecundario },
   // minHeight 48: área de toque confortável (RNF06)
   botao: {
     flexDirection: 'row',

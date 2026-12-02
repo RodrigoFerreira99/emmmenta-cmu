@@ -3,8 +3,8 @@ import fs from 'fs';
 import path from 'path';
 
 import { CORRESPONDENCIA, desenhoDoIcone } from '@/components/Icone';
-import { calorDoPrato, contraste, corDoCalor } from '@/lib/cores';
-import { cores, coresDeImpressao } from '@/theme';
+import { calorDoPrato, contraste, corDoCalor, corDoRestaurante } from '@/lib/cores';
+import { cores, CORES_DOS_RESTAURANTES, coresDeImpressao } from '@/theme';
 
 // Design térmico: contraste das cores (RNF06), a cor do "calor" e os ícones. Correr com: npm test
 
@@ -34,6 +34,21 @@ describe('contraste das cores (RNF06: pelo menos 4,5:1 para texto)', () => {
     ['cartaz impresso: preços', coresDeImpressao.acento, coresDeImpressao.superficie],
   ])('%s', (_, frente, fundo) => {
     expect(contraste(frente, fundo)).toBeGreaterThanOrEqual(4.5);
+  });
+});
+
+describe('as cores que um restaurante pode escolher (ideia 7)', () => {
+  test.each(Object.entries(CORES_DOS_RESTAURANTES))('%s: lê-se no fundo, nos cartões e com texto escuro por cima', (_, cor) => {
+    expect(contraste(cor.acento, cores.fundo)).toBeGreaterThanOrEqual(4.5);
+    expect(contraste(cor.acento, cores.superficie)).toBeGreaterThanOrEqual(4.5);
+    expect(contraste(cores.textoInverso, cor.acento)).toBeGreaterThanOrEqual(4.5); // a etiqueta "Hoje almoças aqui"
+    expect(cor.paleta).toHaveLength(3);
+  });
+
+  test('sem cor escolhida (ou com uma que não existe), fica o calor normal da app', () => {
+    expect(corDoRestaurante(null).acento).toBe(cores.acento);
+    expect(corDoRestaurante('nao-existe').acento).toBe(cores.acento);
+    expect(corDoRestaurante('mar').nome).toBe('Mar');
   });
 });
 

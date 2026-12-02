@@ -23,6 +23,12 @@ jest.mock('expo-router', () => ({
   useFocusEffect: (efeito) => jest.requireActual('react').useEffect(efeito, [efeito]),
 }));
 jest.mock('@/services/restaurantes', () => ({ buscarMeuRestaurante: jest.fn() }));
+// ideia 38: quantos estudantes viram o restaurante hoje e quantos vêm (por omissão, nenhum)
+const mockNumeros = { deHoje: null };
+jest.mock('@/services/idas', () => ({
+  ...jest.requireActual('@/services/idas'),
+  buscarPopularidade: jest.fn(async (ids) => new Map(mockNumeros.deHoje ? [[ids[0], mockNumeros.deHoje]] : [])),
+}));
 jest.mock('@/services/menus', () => ({
   ...jest.requireActual('@/services/menus'),
   buscarMenuDeHoje: jest.fn(),
@@ -51,6 +57,7 @@ const pararDeOuvir = jest.fn();
 
 beforeEach(() => {
   jest.clearAllMocks();
+  mockNumeros.deHoje = null;
   buscarMeuRestaurante.mockResolvedValue({ id: 'r1', nome: 'Tasca do Manuel' });
   buscarMenuDeHoje.mockResolvedValue(MENU);
   marcarEsgotado.mockImplementation(async (id, esgotado) => ({ id, esgotado }));
@@ -166,6 +173,21 @@ describe('Painel — tempo real', () => {
     await screen.findByText('Menu de hoje publicado');
     await unmount();
     expect(pararDeOuvir).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe('Painel — hoje entre os estudantes (ideia 38)', () => {
+  test('diz quantos estudantes viram o restaurante e quantos disseram que vêm', async () => {
+    mockNumeros.deHoje = { vistas: 8, hoje: 3, semana: 20 };
+    await render(<Painel />);
+    expect(await screen.findByText('8 estudantes viram o teu restaurante hoje')).toBeTruthy();
+    expect(screen.getByText('3 estudantes disseram que vêm almoçar')).toBeTruthy();
+  });
+
+  test('sem números, o cartão não aparece', async () => {
+    await render(<Painel />);
+    await screen.findByText('Menu de hoje publicado');
+    expect(screen.queryByText('HOJE ENTRE OS ESTUDANTES')).toBeNull();
   });
 });
 

@@ -22,6 +22,13 @@ export function descreverIdasDeHoje(quantos) {
   return quantos === 1 ? '1 estudante vai almoçar aqui hoje' : `${quantos} estudantes vão almoçar aqui hoje`;
 }
 
+/** Ideia 38: "1 estudante viu este restaurante hoje" / "8 estudantes viram este restaurante hoje"; com 0, null. */
+export function descreverVistasDeHoje(quantos, { doDono = false } = {}) {
+  if (!quantos) return null;
+  const sitio = doDono ? 'o teu restaurante' : 'este restaurante';
+  return quantos === 1 ? `1 estudante viu ${sitio} hoje` : `${quantos} estudantes viram ${sitio} hoje`;
+}
+
 /** "1 estudante esta semana" / "34 estudantes esta semana"; com 0, null. */
 export function descreverIdasDaSemana(quantos) {
   if (!quantos) return null;
@@ -67,15 +74,15 @@ export function topDaSemana(pratos, popularidade, quantos = 3) {
 // ---------------------------------------------------------------------------
 
 /**
- * Quantos estudantes vão hoje e quantos foram na última semana a cada restaurante.
- * Devolve um Map: id do restaurante → { hoje, semana } (os que não têm idas não aparecem).
+ * Quantos estudantes vão hoje e quantos foram na última semana a cada restaurante, e quantos o viram hoje (ideia 38).
+ * Devolve um Map: id do restaurante → { hoje, semana, vistas } (os que não têm nada não aparecem).
  */
 export async function buscarPopularidade(restauranteIds) {
   const ids = [...new Set((restauranteIds ?? []).filter(Boolean))];
   if (ids.length === 0) return new Map();
   const { data, error } = await supabase.rpc('popularidade_dos_restaurantes', { ids });
   if (error) throw traduzirErro(error);
-  return new Map((data ?? []).map((linha) => [linha.restaurante_id, { hoje: linha.hoje, semana: linha.semana }]));
+  return new Map((data ?? []).map((linha) => [linha.restaurante_id, { hoje: linha.hoje, semana: linha.semana, vistas: linha.vistas ?? 0 }]));
 }
 
 /** O restaurante onde este estudante disse que vai almoçar hoje (id), ou null. */
@@ -84,6 +91,15 @@ export async function buscarMinhaIdaDeHoje() {
   const { data, error } = await supabase.from('idas').select('restaurante_id').eq('dia', hojeEmLisboa()).maybeSingle();
   if (error) throw traduzirErro(error);
   return data?.restaurante_id ?? null;
+}
+
+/**
+ * Ideia 38: regista que este estudante abriu a página do restaurante hoje (para contar quantos o viram).
+ * Abrir outra vez no mesmo dia não conta duas vezes; contas de restaurante não contam. Se falhar, não faz mal.
+ */
+export async function registarVista(restauranteId) {
+  const { error } = await supabase.rpc('registar_vista', { restaurante: restauranteId });
+  if (error) throw traduzirErro(error);
 }
 
 /** "Vou almoçar aqui": marca (ou muda) a ida de hoje. */

@@ -12,6 +12,7 @@ import { useAtualizar } from '@/lib/atualizar';
 import { diaPorExtenso, horaCurta, saudacao } from '@/lib/datas';
 import { partilhar, textoDoMenuDeHoje } from '@/lib/partilhar';
 import { vibrarLeve } from '@/lib/vibrar';
+import { buscarPopularidade, descreverVistasDeHoje } from '@/services/idas';
 import { buscarMenuDeHoje, marcarEsgotado, marcarLotacao, marcarUltimasDoses } from '@/services/menus';
 import { formatarPreco, ouvirAlteracoesPratos } from '@/services/pratos';
 import { buscarMeuRestaurante } from '@/services/restaurantes';
@@ -43,6 +44,7 @@ export default function Painel() {
   const [aGravarLotacao, setAGravarLotacao] = useState(false);
   const [qrAberto, setQrAberto] = useState(false);
   const [aviso, setAviso] = useState(null); // erro a mostrar sem esconder o que já está no ecrã
+  const [numerosDeHoje, setNumerosDeHoje] = useState(null); // ideia 38: { vistas, hoje } dos estudantes
 
   // Fica a false quando o ecrã é desmontado; confirmamos antes de mexer no estado depois de um "await".
   const montado = useRef(true);
@@ -63,6 +65,14 @@ export default function Painel() {
       setMenu(menuDeHoje);
       setAviso(null);
       setEstado('pronto');
+      // ideia 38: quantos estudantes viram o restaurante hoje e quantos disseram que vêm (se falhar, o Painel não muda)
+      if (meuRestaurante) {
+        buscarPopularidade([meuRestaurante.id])
+          .then((mapa) => {
+            if (montado.current) setNumerosDeHoje(mapa.get(meuRestaurante.id) ?? null);
+          })
+          .catch(() => {});
+      }
     } catch (erro) {
       if (!montado.current) return;
       setErroAoCarregar(erro.message);
@@ -223,6 +233,27 @@ export default function Painel() {
           </>
         )}
 
+        {/* ideia 38: o que os estudantes fizeram hoje com o restaurante */}
+        {restaurante && (numerosDeHoje?.vistas > 0 || numerosDeHoje?.hoje > 0) ? (
+          <View style={estilos.hoje} accessible>
+            <Text style={texto.rotulo}>HOJE ENTRE OS ESTUDANTES</Text>
+            {numerosDeHoje.vistas > 0 ? (
+              <View style={estilos.linhaDeHoje}>
+                <Icone name="eye-outline" size={18} color={cores.acento} />
+                <Text style={estilos.textoDeHoje}>{descreverVistasDeHoje(numerosDeHoje.vistas, { doDono: true })}</Text>
+              </View>
+            ) : null}
+            {numerosDeHoje.hoje > 0 ? (
+              <View style={estilos.linhaDeHoje}>
+                <Icone name="walk-outline" size={18} color={cores.acento} />
+                <Text style={estilos.textoDeHoje}>
+                  {numerosDeHoje.hoje === 1 ? '1 estudante disse que vem almoçar' : `${numerosDeHoje.hoje} estudantes disseram que vêm almoçar`}
+                </Text>
+              </View>
+            ) : null}
+          </View>
+        ) : null}
+
         {/* Situação B: há restaurante, mas hoje ainda não há menu */}
         {restaurante && !menu && (
           <>
@@ -339,6 +370,9 @@ const estilos = StyleSheet.create({
   estadoPublicado: { backgroundColor: cores.sucessoSuave },
   estadoNeutro: { backgroundColor: cores.superficie, borderWidth: 1, borderColor: cores.linha },
   estadoTitulo: { ...texto.corpo, fontFamily: fontes.semi },
+  hoje: { gap: espaco.s, padding: espaco.l, borderRadius: raio.l, borderWidth: 1, borderColor: cores.linha, backgroundColor: cores.superficie },
+  linhaDeHoje: { flexDirection: 'row', alignItems: 'center', gap: espaco.s },
+  textoDeHoje: { ...texto.corpo, fontFamily: fontes.media, flex: 1 },
   bola: { width: 36, height: 36, borderRadius: raio.pilula, alignItems: 'center', justifyContent: 'center' },
   bolaPublicado: { backgroundColor: cores.sucesso },
   bolaNeutra: { backgroundColor: cores.acentoSuave },

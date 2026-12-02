@@ -4,6 +4,7 @@ import { Keyboard, KeyboardAvoidingView, ScrollView, StyleSheet, Text, View } fr
 
 import { CampoComErro } from '@/components/CampoComErro';
 import { EcraDeErro } from '@/components/EcraDeErro';
+import { EscolherCor } from '@/components/EscolherCor';
 import { Icone } from '@/components/Icone';
 import { LembreteDiario } from '@/components/LembreteDiario';
 import { SeletorFoto } from '@/components/SeletorFoto';
@@ -30,6 +31,7 @@ const NOMES_DOS_CAMPOS = {
   horaAbertura: 'hora de abertura',
   horaFecho: 'hora de fecho',
   telefone: 'telefone',
+  cor: 'cor da página',
 };
 
 // true se algum campo do formulário for diferente do que está guardado na base de dados.
@@ -279,6 +281,9 @@ export default function PerfilRestaurante() {
             />
 
             <SeletorLocal ponto={ponto} aoMudarPonto={mudarPonto} morada={dados.morada} erro={erros.local} />
+
+            {/* ideia 7: a cor com que os clientes veem a página do restaurante */}
+            <EscolherCor cor={dados.cor} aoEscolher={(cor) => alterar('cor', cor)} nome={dados.nome} />
 
             <View style={estilos.grupo}>
               <Text style={texto.etiqueta}>Horário de almoço (opcional)</Text>

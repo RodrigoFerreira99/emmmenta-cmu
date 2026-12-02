@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { AccessibilityInfo, Animated, Easing, StyleSheet, Text, View } from 'react-native';
 import { Circle, Defs, RadialGradient, Stop, Svg } from 'react-native-svg';
 
-import { corDoCalor } from '@/lib/cores';
+import { corDoCalor, corDoRestaurante } from '@/lib/cores';
 import { eFotoRecortada, imagemDoPrato } from '@/lib/imagensDosPratos';
 import { cores, espaco, fontes, raio } from '@/theme';
 
@@ -12,8 +12,11 @@ import { cores, espaco, fontes, raio } from '@/theme';
 // Quando o cliente chega aqui por ter abanado o telemóvel (calhou = true), o prato cai do céu,
 // salta até assentar e aparece o aviso "Hoje almoças aqui".
 //
-// Propriedades: prato ({ nome, categoria, foto_url }), calhou (true/false), altura (px).
-export function CapaQuente({ prato, calhou = false, altura = 230 }) {
+// Com a cor escolhida pelo restaurante (cor: 'brasa', 'mar'…; ideia 7), o foco de luz e a etiqueta ficam dessa cor.
+//
+// Propriedades: prato ({ nome, categoria, foto_url }), calhou (true/false), altura (px), cor (ou null).
+export function CapaQuente({ prato, calhou = false, altura = 230, cor = null }) {
+  const { acento, paleta } = corDoRestaurante(cor);
   // valores das animações (criados uma vez, como em src/components/Esqueleto.js)
   const [flutuar] = useState(() => new Animated.Value(0));
   const [cair] = useState(() => new Animated.Value(calhou ? 1 : 0));
@@ -52,9 +55,9 @@ export function CapaQuente({ prato, calhou = false, altura = 230 }) {
       <Svg width={altura * 1.8} height={altura * 1.8} style={estilos.foco} pointerEvents="none">
         <Defs>
           <RadialGradient id="foco" cx="50%" cy="50%" r="50%">
-            <Stop offset="0" stopColor={corDoCalor(0.74)} stopOpacity={0.55} />
-            <Stop offset="0.32" stopColor={corDoCalor(0.46)} stopOpacity={0.32} />
-            <Stop offset="0.6" stopColor={corDoCalor(0.3)} stopOpacity={0.14} />
+            <Stop offset="0" stopColor={paleta[0]} stopOpacity={0.55} />
+            <Stop offset="0.32" stopColor={paleta[1]} stopOpacity={0.32} />
+            <Stop offset="0.6" stopColor={paleta[2]} stopOpacity={0.14} />
             <Stop offset="1" stopColor={corDoCalor(0.14)} stopOpacity={0} />
           </RadialGradient>
         </Defs>
@@ -71,7 +74,7 @@ export function CapaQuente({ prato, calhou = false, altura = 230 }) {
         style={{ width: lado, height: lado, transform: [{ translateY: Animated.add(subir, doCeu) }] }}
       />
       {calhou ? (
-        <View style={estilos.calhou}>
+        <View style={[estilos.calhou, { backgroundColor: acento }]}>
           <Text style={estilos.calhouTexto}>HOJE ALMOÇAS AQUI</Text>
         </View>
       ) : null}

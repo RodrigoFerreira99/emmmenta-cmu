@@ -15,6 +15,7 @@ import { EtiquetaDeLotacao } from '@/components/Lotacao';
 import { Botao, Ecra } from '@/components/ui';
 import { VouAlmocarAqui } from '@/components/VouAlmocarAqui';
 import { useAtualizar } from '@/lib/atualizar';
+import { corDoRestaurante } from '@/lib/cores';
 import { useFavoritos } from '@/lib/favoritos';
 import { eFotoRecortada, pratoDeDestaque } from '@/lib/imagensDosPratos';
 import { abrirDirecoes, ligar } from '@/lib/ligacoes';
@@ -23,6 +24,7 @@ import { lerEmVozAlta, pararDeLer, textoDoMenuParaOuvir } from '@/lib/ouvirMenu'
 import { partilhar, textoDoConvite } from '@/lib/partilhar';
 import { vibrarLeve } from '@/lib/vibrar';
 import { CATEGORIAS_EM_INGLES, traduzirPratos } from '@/services/assistente';
+import { registarVista } from '@/services/idas';
 import { buscarMenuDeHoje, nomeDaCategoria, ouvirLotacao } from '@/services/menus';
 import {
   descreverEtiquetas,
@@ -113,6 +115,12 @@ export default function PaginaRestaurante() {
       // sem rede: o motivo já ficou na consola e a página continua como está
     }
   }, [id]);
+
+  // Ideia 38: este estudante viu o restaurante hoje (conta uma vez por dia; se falhar, não faz mal).
+  const restauranteCarregado = estado === 'pronto' ? restaurante?.id : null;
+  useEffect(() => {
+    if (restauranteCarregado) registarVista(restauranteCarregado).catch(() => {});
+  }, [restauranteCarregado]);
 
   // Ao voltar à app e quando muda o dia: o menu de ontem sai logo do ecrã (RN01) e pede-se o de hoje.
   useAtualizar(({ mudouDeDia }) => {
@@ -264,6 +272,8 @@ export default function PaginaRestaurante() {
   const pratos = menu?.pratos ?? [];
   const agora = estadoDoHorario(restaurante.hora_abertura, restaurante.hora_fecho);
   const favorito = eFavorito(restaurante.id);
+  // ideia 7: a cor que o restaurante escolheu para a sua página (ícones, preços e a luz da capa)
+  const { acento } = corDoRestaurante(restaurante.cor);
   // o caminho a pé só se pode mostrar se o restaurante tiver o ponto no mapa
   const temPonto = Number.isFinite(restaurante.latitude) && Number.isFinite(restaurante.longitude);
 
@@ -278,13 +288,13 @@ export default function PaginaRestaurante() {
           <View>
             <Image source={{ uri: restaurante.foto_url }} style={estilos.foto} accessibilityLabel={`Fotografia de ${restaurante.nome}`} />
             {calhou === '1' ? (
-              <View style={estilos.calhou}>
+              <View style={[estilos.calhou, { backgroundColor: acento }]}>
                 <Text style={estilos.calhouTexto}>HOJE ALMOÇAS AQUI</Text>
               </View>
             ) : null}
           </View>
         ) : (
-          <CapaQuente prato={pratoDeDestaque(pratos, restaurante)} calhou={calhou === '1'} />
+          <CapaQuente prato={pratoDeDestaque(pratos, restaurante)} calhou={calhou === '1'} cor={restaurante.cor} />
         )}
 
         <View style={estilos.linhaDoTitulo}>
@@ -301,7 +311,7 @@ export default function PaginaRestaurante() {
             accessibilityLabel="Partilhar este restaurante"
             style={estilos.botaoDeIcone}
           >
-            <Icone name="share-social-outline" size={24} color={cores.acento} />
+            <Icone name="share-social-outline" size={24} color={acento} />
           </Pressable>
           <Pressable
             onPress={mudarFavorito}
@@ -310,7 +320,7 @@ export default function PaginaRestaurante() {
             accessibilityState={{ selected: favorito }}
             style={estilos.botaoDeIcone}
           >
-            <Icone name={favorito ? 'heart' : 'heart-outline'} size={26} color={cores.acento} />
+            <Icone name={favorito ? 'heart' : 'heart-outline'} size={26} color={acento} />
           </Pressable>
         </View>
 
@@ -318,9 +328,9 @@ export default function PaginaRestaurante() {
         {menu ? <VouAlmocarAqui restauranteId={restaurante.id} /> : null}
 
         <View style={estilos.cartao}>
-          {horario ? <Linha icone="time-outline" titulo="Horário de almoço" valor={horario} nota={agora?.texto} notaBoa={agora?.aberto} /> : null}
-          <Linha icone="location-outline" titulo="Morada" valor={restaurante.morada} />
-          {restaurante.telefone ? <Linha icone="call-outline" titulo="Telefone" valor={telefoneParaEcra(restaurante.telefone)} /> : null}
+          {horario ? <Linha icone="time-outline" titulo="Horário de almoço" valor={horario} nota={agora?.texto} notaBoa={agora?.aberto} cor={acento} /> : null}
+          <Linha icone="location-outline" titulo="Morada" valor={restaurante.morada} cor={acento} />
+          {restaurante.telefone ? <Linha icone="call-outline" titulo="Telefone" valor={telefoneParaEcra(restaurante.telefone)} cor={acento} /> : null}
         </View>
 
         <View style={estilos.botoes}>
@@ -361,7 +371,7 @@ export default function PaginaRestaurante() {
               accessibilityLabel={aFalar ? (emIngles ? 'Stop reading the menu' : 'Parar de ler o menu') : emIngles ? 'Listen to the menu' : 'Ouvir o menu em voz alta'}
               style={estilos.botaoDeIdioma}
             >
-              <Icone name={aFalar ? 'stop-circle-outline' : 'volume-high-outline'} size={24} color={cores.acento} />
+              <Icone name={aFalar ? 'stop-circle-outline' : 'volume-high-outline'} size={24} color={acento} />
             </Pressable>
           ) : null}
           {pratos.length > 0 ? (
@@ -374,11 +384,11 @@ export default function PaginaRestaurante() {
               style={estilos.botaoDeIdioma}
             >
               {aTraduzir ? (
-                <ActivityIndicator color={cores.acento} />
+                <ActivityIndicator color={acento} />
               ) : (
                 <View style={estilos.linhaDoIdioma}>
-                  <Icone name="globe-outline" size={18} color={cores.acento} />
-                  <Text style={estilos.botaoDeIdiomaTexto}>{emIngles ? 'Português' : 'English'}</Text>
+                  <Icone name="globe-outline" size={18} color={acento} />
+                  <Text style={[estilos.botaoDeIdiomaTexto, { color: acento }]}>{emIngles ? 'Português' : 'English'}</Text>
                 </View>
               )}
             </Pressable>
@@ -404,7 +414,7 @@ export default function PaginaRestaurante() {
         {menu?.preco_menu_completo ? (
           <Text style={texto.corpo}>
             {emIngles ? 'Set menu: ' : 'Menu completo: '}
-            <Text style={estilos.destaque}>{formatarPreco(menu.preco_menu_completo)}</Text>
+            <Text style={[estilos.destaque, { color: acento }]}>{formatarPreco(menu.preco_menu_completo)}</Text>
           </Text>
         ) : null}
       </ScrollView>
@@ -447,11 +457,11 @@ function LinhaDoPrato({ prato, comLinha, emIngles, nomeEmIngles }) {
   );
 }
 
-// Uma linha de informação: ícone, título pequeno e valor. "nota" aparece por baixo, a verde se "notaBoa".
-function Linha({ icone, titulo, valor, nota, notaBoa = false }) {
+// Uma linha de informação: ícone (na cor do restaurante), título pequeno e valor. "nota" aparece por baixo, a verde se "notaBoa".
+function Linha({ icone, titulo, valor, nota, notaBoa = false, cor = cores.acento }) {
   return (
     <View style={estilos.linha}>
-      <Icone name={icone} size={20} color={cores.acento} />
+      <Icone name={icone} size={20} color={cor} />
       <View style={estilos.ocuparTudo}>
         <Text style={estilos.linhaTitulo}>{titulo}</Text>
         <Text style={texto.corpo}>{valor}</Text>
