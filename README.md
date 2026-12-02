@@ -57,7 +57,7 @@ src/
   lib/                     ligação ao Supabase, datas, erros, zonas, ligações a outras apps
   services/                acesso aos dados: restaurantes, menus, pratos, localização, ler menu, assistente
   theme.js                 cores e medidas do Figma
-supabase/functions/        código que corre no servidor do Supabase (ler-menu, assistente, recortar-prato, apagar-conta)
+supabase/functions/        código que corre no servidor do Supabase (ler-menu, assistente, recortar-prato, apagar-conta, voz)
 scripts/                   restaurantes de demonstração e cópia de segurança (correm no computador)
 tests/                     testes automáticos (npm test)
 ```
@@ -86,6 +86,10 @@ Os sete requisitos estão feitos e já estão no `main`. O que falta testar em c
 - Em desenvolvimento, desliga a confirmação por email no painel do Supabase: **Authentication → Sign In / Providers → Email → Confirm email (desligar)**. O serviço de email gratuito do Supabase só envia para os membros da equipa, por isso, com a confirmação ligada, as contas novas ficam bloqueadas.
 - **Recuperar a palavra-passe (RF01):** a app pede um **código** que chega por email. Para o email trazer o código, é preciso mudar o modelo uma vez no painel do Supabase: **Authentication → Emails → Reset Password** e pôr `{{ .Token }}` no texto, por exemplo `<p>O teu código da Emmmenta é: <b>{{ .Token }}</b></p>`. Tal como na confirmação, o email gratuito só chega a membros da equipa.
 - No plano gratuito o projeto é pausado quando tem pouco uso durante uma semana. A tarefa automática "Manter o Supabase acordado" evita isso (ver "Antes da defesa"). Se mesmo assim for pausado, abre o painel do Supabase e carrega em "Resume project".
+
+## Falar com a app
+
+No assistente (estrelas no Início) há "Dizer em voz alta", e no Publicar menu há "Ditar o menu". A gravação vai à função `voz` do Supabase (`supabase/functions/voz/index.js`, com "Verify JWT"), que a passa a texto com o Whisper do Groq (a mesma chave `GROQ_API_KEY` da leitura por fotografia) e, no menu, separa os pratos e os preços. A gravação não é guardada. O microfone só é usado depois de tocar no botão, com a permissão do sistema.
 
 ## Apagar a conta (RGPD)
 
