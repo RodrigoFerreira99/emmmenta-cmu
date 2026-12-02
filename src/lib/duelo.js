@@ -96,3 +96,27 @@ export function maisDesejados(pratos, vitorias, quantos = 3) {
 export function pratosDoTorneio(estadoInicial) {
   return (estadoInicial?.ronda ?? []).flat();
 }
+
+// ---------------------------------------------------------------------------
+// A luta (cada jogo do duelo é uma luta entre os dois pratos)
+// ---------------------------------------------------------------------------
+// Cada prato começa "a escaldar" (100 graus). Tocar num prato faz esse prato atacar: o outro arrefece entre 18 e 26
+// graus. O primeiro a chegar a 0 arrefeceu e perde: o que ganhou é o prato de que o estudante gosta mais.
+// Com "reduzir movimento" ligado não há luta: um toque chega (golpe de 100 graus).
+
+export const TEMPERATURA_INICIAL = 100;
+
+/** Quantos graus um golpe tira: de 18 a 26 (inteiro). */
+export function danoDoGolpe(aleatorio = Math.random) {
+  return 18 + Math.floor(aleatorio() * 9);
+}
+
+/**
+ * O prato "atacante" ('a' ou 'b') ataca o outro. "temperaturas" é { a, b }. Devolve as temperaturas novas e, se o
+ * outro chegou a 0, quem venceu ('a' ou 'b'); senão, vencedor null.
+ */
+export function aplicarGolpe(temperaturas, atacante, dano) {
+  const alvo = atacante === 'a' ? 'b' : 'a';
+  const novas = { ...temperaturas, [alvo]: Math.max(0, temperaturas[alvo] - dano) };
+  return { temperaturas: novas, vencedor: novas[alvo] === 0 ? atacante : null };
+}

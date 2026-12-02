@@ -1,12 +1,13 @@
 import { useEffect, useRef, useState } from 'react';
-import { AccessibilityInfo, Animated, Modal, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { AccessibilityInfo, Modal, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { initialWindowMetrics, SafeAreaProvider, SafeAreaView } from 'react-native-safe-area-context';
 
 import { Icone } from '@/components/Icone';
 import { ImagemDoPrato } from '@/components/ImagemDoPrato';
+import { LutaDePratos } from '@/components/LutaDePratos';
 import { Botao } from '@/components/ui';
 import { corDoCalor } from '@/lib/cores';
-import { escolherVencedor, maisDesejados, nivelDoProvador, nomeDaRonda, prepararTorneio, pratosDoTorneio } from '@/lib/duelo';
+import { escolherVencedor, maisDesejados, nivelDoProvador, prepararTorneio, pratosDoTorneio } from '@/lib/duelo';
 import { contarTorneio } from '@/lib/preferencias';
 import { vibrarLeve, vibrarSucesso } from '@/lib/vibrar';
 import { buscarVitorias, registarDuelo } from '@/services/duelos';
@@ -14,7 +15,8 @@ import { formatarDistancia, formatarPreco } from '@/services/pratos';
 import { cores, espaco, fontes, raio, texto } from '@/theme';
 
 // Duelo de pratos (ideia 23): um torneio entre os pratos de hoje perto do estudante (as contas estão em
-// src/lib/duelo.js). Em cada jogo, dois pratos frente a frente: toca-se no que apetece mais. No fim aparece o
+// src/lib/duelo.js). Cada jogo é uma luta entre dois pratos (LutaDePratos): toca-se no que apetece mais para ele
+// atacar, e o que arrefecer primeiro perde. No fim aparece o
 // campeão (o almoço de hoje), o ranking "Os mais desejados hoje" (com as escolhas de todos os estudantes) e o
 // nível do estudante, que sobe com os torneios que acaba.
 //
@@ -91,61 +93,10 @@ function Torneio({ pratos, aoFechar, aoAbrir }) {
       ) : campeao ? (
         <Campeao campeao={campeao} fim={fim} aoAbrir={aoAbrir} aoJogar={jogarOutraVez} />
       ) : (
-        <Jogo estado={estado} aoEscolher={escolher} />
+        // uma luta nova em cada jogo (a "key" muda): as temperaturas voltam aos 100 graus
+        <LutaDePratos key={`${estado.ronda.length}-${estado.jogo}`} estado={estado} aoVencer={escolher} />
       )}
     </SafeAreaView>
-  );
-}
-
-// Um jogo: dois pratos, um por cima do outro, com "VS" no meio.
-function Jogo({ estado, aoEscolher }) {
-  const [a, b] = estado.ronda[estado.jogo];
-  const jogos = estado.ronda.length;
-  return (
-    <View style={estilos.jogo}>
-      <Text style={estilos.ronda}>
-        {nomeDaRonda(jogos).toUpperCase()}
-        {jogos > 1 ? ` · JOGO ${estado.jogo + 1} DE ${jogos}` : ''}
-      </Text>
-      <Text style={texto.pequeno}>Qual te apetece mais?</Text>
-      <CartaoDoDuelo key={a.prato_id} prato={a} aoEscolher={aoEscolher} />
-      <View style={estilos.versus}>
-        <View style={estilos.linhaDoVersus} />
-        <Text style={estilos.versusTexto}>VS</Text>
-        <View style={estilos.linhaDoVersus} />
-      </View>
-      <CartaoDoDuelo key={b.prato_id} prato={b} aoEscolher={aoEscolher} />
-    </View>
-  );
-}
-
-function CartaoDoDuelo({ prato, aoEscolher }) {
-  // cada cartão entra a deslizar (o jogo seguinte nota-se)
-  const [entrada] = useState(() => new Animated.Value(0));
-  useEffect(() => {
-    Animated.spring(entrada, { toValue: 1, friction: 7, tension: 60, useNativeDriver: true }).start();
-  }, [entrada]);
-  const escala = entrada.interpolate({ inputRange: [0, 1], outputRange: [0.9, 1] });
-  return (
-    <Animated.View style={[estilos.ocuparTudo, { opacity: entrada, transform: [{ scale: escala }] }]}>
-      <Pressable
-        onPress={() => aoEscolher(prato)}
-        accessibilityRole="button"
-        accessibilityLabel={`Escolher ${prato.prato}, do ${prato.restaurante}, a ${formatarDistancia(prato.distancia_km)}, ${formatarPreco(prato.preco)}`}
-        style={({ pressed }) => [estilos.cartao, pressed && estilos.premido]}
-      >
-        <ImagemDoPrato prato={{ nome: prato.prato, categoria: prato.categoria, foto_url: prato.foto_url, distancia_km: prato.distancia_km }} tamanho={112} />
-        <View style={estilos.ocuparTudo}>
-          <Text style={estilos.nome} numberOfLines={3}>
-            {prato.prato}
-          </Text>
-          <Text style={texto.pequeno} numberOfLines={1}>
-            {prato.restaurante} · {formatarDistancia(prato.distancia_km)}
-          </Text>
-          <Text style={estilos.preco}>{formatarPreco(prato.preco)}</Text>
-        </View>
-      </Pressable>
-    </Animated.View>
   );
 }
 
@@ -208,25 +159,7 @@ const estilos = StyleSheet.create({
   fechar: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center' },
   centro: { flex: 1, justifyContent: 'center', padding: espaco.xl, gap: espaco.l },
   textoCentro: { textAlign: 'center' },
-  jogo: { flex: 1, paddingHorizontal: espaco.xl, paddingBottom: espaco.xl, gap: espaco.s },
   ronda: { ...texto.rotulo, color: cores.acentoTexto, textAlign: 'center' },
-  cartao: {
-    flex: 1,
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: espaco.l,
-    padding: espaco.l,
-    borderRadius: raio.xl,
-    borderWidth: 1.5,
-    borderColor: cores.linha,
-    backgroundColor: cores.superficie,
-  },
-  premido: { borderColor: cores.acento, backgroundColor: cores.acentoSuave },
-  nome: { fontFamily: fontes.negrito, fontSize: 20, color: cores.texto },
-  preco: { fontFamily: fontes.monoForte, fontSize: 16, color: cores.acento, marginTop: espaco.xs },
-  versus: { flexDirection: 'row', alignItems: 'center', gap: espaco.m },
-  linhaDoVersus: { flex: 1, height: 1, backgroundColor: cores.linha },
-  versusTexto: { fontFamily: fontes.grossa, fontSize: 22, color: cores.acento, letterSpacing: 1 },
   fim: { padding: espaco.xl, gap: espaco.l },
   trofeu: { alignSelf: 'center' },
   caixa: { gap: espaco.s, padding: espaco.l, borderRadius: raio.xl, borderWidth: 1, borderColor: cores.linha, backgroundColor: cores.superficie },

@@ -584,8 +584,11 @@ describe('Início — duelo de pratos (ideia 23)', () => {
     await fireEvent.press(screen.getByRole('button', { name: 'Duelo de pratos' }));
     // só o Bacalhau está disponível como prato principal; com a sopa são 2 pratos: uma final
     expect(await screen.findByText('FINAL')).toBeTruthy();
-    await fireEvent.press(screen.getByRole('button', { name: /^Escolher Bacalhau à Brás/ }));
-    expect(await screen.findByText('O TEU CAMPEÃO DE HOJE')).toBeTruthy();
+    // a luta: o Bacalhau ataca até a sopa arrefecer (4 a 6 golpes)
+    for (let i = 0; i < 8 && !screen.queryByText('ARREFECEU!'); i++) {
+      await fireEvent.press(screen.getByRole('button', { name: /^Atacar com Bacalhau à Brás/ }));
+    }
+    expect(await screen.findByText('O TEU CAMPEÃO DE HOJE', {}, { timeout: 3000 })).toBeTruthy();
     expect(registarDuelo).toHaveBeenCalledWith('p1', 'p2');
 
     await fireEvent.press(screen.getByRole('button', { name: 'Ver o menu do restaurante' }));

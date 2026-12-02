@@ -1,6 +1,16 @@
 import { describe, expect, test } from '@jest/globals';
 
-import { escolherVencedor, maisDesejados, nivelDoProvador, nomeDaRonda, prepararTorneio, pratosDoTorneio } from '@/lib/duelo';
+import {
+  aplicarGolpe,
+  danoDoGolpe,
+  escolherVencedor,
+  maisDesejados,
+  nivelDoProvador,
+  nomeDaRonda,
+  prepararTorneio,
+  pratosDoTorneio,
+  TEMPERATURA_INICIAL,
+} from '@/lib/duelo';
 
 // Duelo de pratos (ideia 23): o torneio, os níveis e o ranking (src/lib/duelo.js). Correr com: npm test
 
@@ -78,5 +88,26 @@ describe('maisDesejados', () => {
     ]);
     expect(maisDesejados(pratos, vitorias).map((linha) => linha.prato.prato_id)).toEqual(['b', 'c', 'a']);
     expect(maisDesejados(pratos, new Map())).toEqual([]);
+  });
+});
+
+describe('a luta (cada jogo)', () => {
+  test('cada golpe tira entre 18 e 26 graus', () => {
+    expect(danoDoGolpe(() => 0)).toBe(18);
+    expect(danoDoGolpe(() => 0.999)).toBe(26);
+  });
+
+  test('o prato que ataca arrefece o outro; quem chega a 0 perde', () => {
+    let estado = { temperaturas: { a: TEMPERATURA_INICIAL, b: TEMPERATURA_INICIAL }, vencedor: null };
+    estado = aplicarGolpe(estado.temperaturas, 'a', 30);
+    expect(estado).toEqual({ temperaturas: { a: 100, b: 70 }, vencedor: null });
+    estado = aplicarGolpe(estado.temperaturas, 'b', 25);
+    expect(estado.temperaturas).toEqual({ a: 75, b: 70 });
+    estado = aplicarGolpe(estado.temperaturas, 'a', 80);
+    expect(estado).toEqual({ temperaturas: { a: 75, b: 0 }, vencedor: 'a' });
+  });
+
+  test('sem luta ("reduzir movimento"): um golpe de 100 graus acaba logo', () => {
+    expect(aplicarGolpe({ a: 100, b: 100 }, 'b', 100).vencedor).toBe('b');
   });
 });
