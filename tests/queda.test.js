@@ -53,3 +53,46 @@ describe('queda das peças', () => {
     queda.parar();
   });
 });
+
+describe('os outros efeitos do abanar (escolhidos na Conta)', () => {
+  const peca = { x: 20, y: 300, largura: 160, altura: 60 };
+
+  test('explosão: a peça salta para longe do meio do ecrã', () => {
+    const esquerda = { x: 90, y: 300, largura: 60, altura: 30 }; // à esquerda e acima do meio
+    const queda = criarQueda({ pecas: [esquerda], ...ECRA, efeito: 'explosao', aleatorio: sempreAMeio });
+    const depois = queda.avancar(20)[0]; // um passo, antes de bater na parede
+    expect(depois.dx).toBeLessThan(-5); // foi para a esquerda
+    expect(depois.dy).toBeLessThan(0); // e para cima
+    queda.parar();
+  });
+
+  test('gravidade zero: passado um segundo, a peça ainda não chegou ao chão', () => {
+    const queda = criarQueda({ pecas: [peca], ...ECRA, efeito: 'gravidade-zero', aleatorio: sempreAMeio });
+    let estado;
+    for (let i = 0; i < 10; i++) estado = queda.avancar(100);
+    expect(peca.y + peca.altura + estado[0].dy).toBeLessThan(ECRA.chao - 100);
+    queda.parar();
+  });
+
+  test('chuva: o ecrã fica parado e os pratos caem do céu até ao chão', () => {
+    const queda = criarQueda({ pecas: [peca], ...ECRA, efeito: 'chuva', chuva: [80, 80, 80], aleatorio: sempreAMeio });
+    expect(queda.avancar(100)).toEqual([]); // as peças do ecrã não entram
+    expect(queda.chuvaAgora().every((pingo) => pingo.y < 0)).toBe(true); // começam acima do ecrã
+    for (let i = 0; i < 40; i++) queda.avancar(100);
+    const fim = queda.chuvaAgora();
+    expect(fim).toHaveLength(3);
+    for (const pingo of fim) {
+      expect(pingo.y).toBeGreaterThan(0);
+      expect(pingo.y + 40).toBeLessThanOrEqual(ECRA.chao + 2); // pousados, sem atravessar o chão
+    }
+    queda.parar();
+  });
+
+  test('um efeito desconhecido cai como sempre', () => {
+    const queda = criarQueda({ pecas: [peca], ...ECRA, efeito: 'nao-existe', aleatorio: sempreAMeio });
+    let estado;
+    for (let i = 0; i < 30; i++) estado = queda.avancar(100);
+    expect(peca.y + peca.altura + estado[0].dy).toBeGreaterThan(ECRA.chao - 20);
+    queda.parar();
+  });
+});

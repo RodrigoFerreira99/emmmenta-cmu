@@ -2,6 +2,7 @@ import { router, useFocusEffect } from 'expo-router';
 import { useCallback, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 
+import { EfeitoDoAbanar } from '@/components/EfeitoDoAbanar';
 import { LinhasFantasma } from '@/components/Esqueleto';
 import { Icone } from '@/components/Icone';
 import { LembreteDiario } from '@/components/LembreteDiario';
@@ -108,6 +109,8 @@ export default function Conta() {
           {listaDeFavoritos()}
           <Text style={estilos.nota}>Os favoritos ficam guardados só neste telemóvel.</Text>
         </View>
+
+        <EfeitoDoAbanar />
 
         <LembreteDiario
           tipo="almoco"

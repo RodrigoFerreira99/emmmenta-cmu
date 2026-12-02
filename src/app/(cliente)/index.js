@@ -17,6 +17,8 @@ import { Botao, Carregar, Ecra } from '@/components/ui';
 import { useAuth } from '@/context/AuthContext';
 import { usePerto } from '@/context/PertoContext';
 import { ouvirAbanoes } from '@/lib/abanar';
+import { imagensParaAChuva } from '@/lib/imagensDosPratos';
+import { usePreferencias } from '@/lib/preferencias';
 import { MINUTOS_COM_PRESSA } from '@/lib/pressa';
 import { saudacao } from '@/lib/datas';
 import { ZONA_DA_DEMONSTRACAO } from '@/lib/zonas';
@@ -55,6 +57,7 @@ export default function Inicio() {
   const [aCair, setACair] = useState(false); // o "abanar" está a acontecer (tudo a cair)?
   const [aLerQr, setALerQr] = useState(false); // o leitor do QR code de um restaurante está aberto?
   const { registar, cair, camada } = useTudoACair();
+  const { preferencias } = usePreferencias();
 
   // "Abanar para decidir" (design térmico): escolhe um prato ao acaso, tudo cai, o calor enche o ecrã
   // e abre-se o restaurante que calhou, com "Hoje almoças aqui" (src/components/TudoACai.js).
@@ -64,9 +67,15 @@ export default function Inicio() {
     if (!prato) return;
     setACair(true);
     AccessibilityInfo.announceForAccessibility(`Calhou: ${prato.prato}, no ${prato.restaurante}`);
-    await cair({ idEscolhido: prato.prato_id, aoAcabar: () => abrirRestaurante(prato, { calhou: true }) });
+    // o efeito é o que o cliente escolheu na Conta (cair, explosão, gravidade zero ou chuva de pratos)
+    await cair({
+      idEscolhido: prato.prato_id,
+      aoAcabar: () => abrirRestaurante(prato, { calhou: true }),
+      efeito: preferencias.efeitoDoAbanar,
+      chuva: imagensParaAChuva(pratos, prato),
+    });
     setACair(false);
-  }, [aCair, pratos, cair]);
+  }, [aCair, pratos, cair, preferencias.efeitoDoAbanar]);
 
   // Ranking dos estudantes: ao voltar ao Início (por exemplo, depois de "Vou almoçar aqui"), os números atualizam.
   useFocusEffect(atualizarPopularidade);

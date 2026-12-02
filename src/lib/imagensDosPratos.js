@@ -94,3 +94,14 @@ export function pratoDeDestaque(pratos = [], restaurante = null) {
 export function eFotoRecortada(link) {
   return typeof link === 'string' && /\/pratos\/recorte-[\w-]+\.png(\?.*)?$/.test(link);
 }
+
+// "Chuva de pratos" (abanar no Início, src/components/TudoACai.js): as imagens dos pratos que caem do céu.
+// Recebe os pratos da lista (como vêm de buscarPratosPerto) e o prato que calhou; devolve
+// { imagens, escolhida }: no máximo "quantas" imagens (pratos disponíveis, sem repetir) e a posição do que
+// calhou, que entra sempre e cai por último (fica por cima do monte, de onde nasce o calor).
+export function imagensParaAChuva(pratos, escolhido, quantas = 12) {
+  const fonte = (prato) => (eFotoRecortada(prato.foto_url) ? { uri: prato.foto_url } : imagemDoPrato({ nome: prato.prato, categoria: prato.categoria }));
+  const outros = (pratos ?? []).filter((prato) => !prato.esgotado && prato.prato_id !== escolhido?.prato_id).slice(0, quantas - 1);
+  const lista = escolhido ? [...outros, escolhido] : outros;
+  return { imagens: lista.map(fonte), escolhida: lista.length - 1 };
+}
