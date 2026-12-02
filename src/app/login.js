@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { Keyboard, KeyboardAvoidingView, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 
 import { CampoComErro } from '@/components/CampoComErro';
+import { CapaQuente } from '@/components/CapaQuente';
 import { Icone } from '@/components/Icone';
 import { Privacidade } from '@/components/Privacidade';
 import { Botao, Ecra, Logo } from '@/components/ui';
@@ -116,6 +117,8 @@ export default function Login() {
           porque no Android a janela já não encolhe sozinha quando o teclado abre. */}
       <KeyboardAvoidingView style={estilos.ocuparTudo} behavior="padding">
         <ScrollView contentContainerStyle={estilos.conteudo} keyboardShouldPersistTaps="handled">
+          {/* design térmico: um prato a flutuar sobre o calor, como na página dos restaurantes */}
+          <CapaQuente prato={{ nome: 'Francesinha', categoria: 'carne' }} altura={150} />
           <View style={estilos.marca}>
             <Logo />
             <Text style={texto.pequeno}>O prato do dia perto de ti</Text>
@@ -278,7 +281,7 @@ function OpcaoTipo({ icone, titulo, descricao, ativa, onPress }) {
 
 const estilos = StyleSheet.create({
   ocuparTudo: { flex: 1 },
-  conteudo: { padding: espaco.xl, gap: espaco.l, paddingTop: espaco.xxl },
+  conteudo: { padding: espaco.xl, gap: espaco.l, paddingTop: espaco.l },
   marca: { gap: espaco.s, marginBottom: espaco.s },
   grupo: { gap: espaco.s },
   segmento: { flexDirection: 'row', backgroundColor: cores.linha, borderRadius: raio.m, padding: 4, gap: 4 },

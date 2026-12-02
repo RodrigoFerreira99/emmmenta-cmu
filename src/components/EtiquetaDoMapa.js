@@ -1,5 +1,6 @@
 import { StyleSheet, Text, View } from 'react-native';
 
+import { calorDoPrato, corDoCalor } from '@/lib/cores';
 import { formatarPreco } from '@/services/pratos';
 import { cores, espaco, fontes, raio } from '@/theme';
 
@@ -13,14 +14,17 @@ import { cores, espaco, fontes, raio } from '@/theme';
 export function EtiquetaDoMapa({ restaurante, escolhido = false }) {
   const esgotado = restaurante.disponiveis === 0;
   const textoDaEtiqueta = esgotado ? 'Esgotado' : formatarPreco(restaurante.precoMinimo);
+  // design térmico: a etiqueta tem a cor do calor do restaurante (perto = amarelo, longe = laranja/vermelho)
+  const calor = corDoCalor(calorDoPrato({ distanciaKm: restaurante.distanciaKm, esgotado }));
+  const corDoCalorAqui = esgotado || escolhido ? null : { backgroundColor: calor };
 
   return (
     <View style={estilos.conjunto}>
-      <View style={[estilos.etiqueta, esgotado && estilos.etiquetaEsgotada, escolhido && estilos.etiquetaEscolhida]}>
+      <View style={[estilos.etiqueta, corDoCalorAqui, esgotado && estilos.etiquetaEsgotada, escolhido && estilos.etiquetaEscolhida]}>
         <Text style={[estilos.texto, esgotado && estilos.textoEsgotado]}>{textoDaEtiqueta}</Text>
       </View>
       {/* o "bico" da etiqueta: um quadrado rodado 45º, metade escondido por baixo */}
-      <View style={[estilos.bico, esgotado && estilos.bicoEsgotado, escolhido && estilos.bicoEscolhido]} />
+      <View style={[estilos.bico, corDoCalorAqui, esgotado && estilos.bicoEsgotado, escolhido && estilos.bicoEscolhido]} />
     </View>
   );
 }

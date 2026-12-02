@@ -7,6 +7,7 @@ import { CampoComErro } from '@/components/CampoComErro';
 import { Chip } from '@/components/Chip';
 import { EcraDeErro } from '@/components/EcraDeErro';
 import { Icone } from '@/components/Icone';
+import { ImagemDoPrato } from '@/components/ImagemDoPrato';
 import { LerMenuDaFoto } from '@/components/LerMenuDaFoto';
 import { RepetirMenu } from '@/components/RepetirMenu';
 import { SeletorFoto } from '@/components/SeletorFoto';
@@ -536,7 +537,12 @@ export default function Publicar() {
                         accessibilityLabel={`Alterar ${prato.nome}, ${semPreco(prato) ? 'falta o preço' : formatarPreco(prato.preco)}`}
                         style={estilos.pratoInfo}
                       >
-                        {prato.foto_url ? <Image source={{ uri: prato.foto_url }} style={estilos.miniatura} /> : null}
+                        {prato.foto_url ? (
+                          <Image source={{ uri: prato.foto_url }} style={estilos.miniatura} />
+                        ) : (
+                          // sem fotografia, a imagem 3D do tipo de prato (como os clientes a vão ver)
+                          <ImagemDoPrato prato={{ nome: prato.nome, categoria: prato.categoria }} tamanho={44} />
+                        )}
                         <View style={estilos.ocuparTudo}>
                           <Text style={estilos.pratoNome}>{prato.nome}</Text>
                           <Text style={estilos.pratoCategoria}>

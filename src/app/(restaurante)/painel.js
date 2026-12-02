@@ -4,6 +4,7 @@ import { Pressable, RefreshControl, ScrollView, StyleSheet, Switch, Text, View }
 
 import { EcraDeErro } from '@/components/EcraDeErro';
 import { Icone } from '@/components/Icone';
+import { ImagemDoPrato } from '@/components/ImagemDoPrato';
 import { EscolherLotacao } from '@/components/Lotacao';
 import { QrDoRestaurante } from '@/components/QrDoRestaurante';
 import { Botao, Carregar, Ecra } from '@/components/ui';
@@ -305,6 +306,7 @@ export default function Painel() {
 
             {menu.pratos.map((prato) => (
               <View key={prato.id} style={estilos.prato}>
+                <ImagemDoPrato prato={{ nome: prato.nome, categoria: prato.categoria, foto_url: prato.foto_url, esgotado: prato.esgotado }} tamanho={48} />
                 <View style={[estilos.ocuparTudo, estilos.pratoTextos]}>
                   <Text style={[estilos.pratoNome, prato.esgotado && estilos.pratoNomeEsgotado]}>{prato.nome}</Text>
                   <Text style={texto.pequeno}>{formatarPreco(prato.preco)}</Text>
