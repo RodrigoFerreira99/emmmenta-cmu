@@ -57,3 +57,8 @@ export function saudacao(agora = new Date()) {
   if (hora >= 12 && hora < 20) return 'Boa tarde';
   return 'Boa noite';
 }
+
+/** O mês e o ano de um instante, por extenso, em Lisboa: "2026-11-10T09:00:00Z" → "novembro de 2026". */
+export function mesEAno(instante) {
+  return new Intl.DateTimeFormat('pt-PT', { timeZone: FUSO, month: 'long', year: 'numeric' }).format(new Date(instante));
+}
