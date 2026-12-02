@@ -34,6 +34,7 @@ export const cores = {
   erro: '#FF7468',
   erroSuave: '#30111A',
   sombra: '#000000',
+  veu: 'rgba(7, 4, 15, 0.72)', // fundo escuro meio transparente, por cima da câmara (textos e botões)
 };
 
 // O cartaz com o QR code (src/lib/qr.js) é impresso em papel branco: usa sempre cores claras.

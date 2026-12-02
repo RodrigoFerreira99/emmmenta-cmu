@@ -8,6 +8,7 @@ import { CapaQuente } from '@/components/CapaQuente';
 import { EtiquetaEsgotado, EtiquetaUltimasDoses } from '@/components/CartaoDePrato';
 import { EcraDeErro } from '@/components/EcraDeErro';
 import { PaginaFantasma } from '@/components/Esqueleto';
+import { PratoNaMesa } from '@/components/PratoNaMesa';
 import { FotoDoPrato } from '@/components/FotoDoPrato';
 import { Icone } from '@/components/Icone';
 import { ImagemDoPrato } from '@/components/ImagemDoPrato';
@@ -65,6 +66,7 @@ export default function PaginaRestaurante() {
   const [caminhoAberto, setCaminhoAberto] = useState(false);
   const [aFalar, setAFalar] = useState(false); // o telemóvel está a ler o menu em voz alta
   const [bussolaAberta, setBussolaAberta] = useState(false);
+  const [mesaAberta, setMesaAberta] = useState(false); // ideia 48: ver o prato na mesa, com a câmara
 
   // ao sair da página, a voz cala-se
   useEffect(() => () => pararDeLer(), []);
@@ -296,6 +298,19 @@ export default function PaginaRestaurante() {
         ) : (
           <CapaQuente prato={pratoDeDestaque(pratos, restaurante)} calhou={calhou === '1'} cor={restaurante.cor} />
         )}
+
+        {/* ideia 48: o prato em cima da tua mesa, com a câmara do telemóvel */}
+        {pratos.length > 0 ? (
+          <>
+            <Botao tipo="secundario" icone="cube-outline" titulo="Ver o prato na tua mesa" onPress={() => setMesaAberta(true)} />
+            <PratoNaMesa
+              visivel={mesaAberta}
+              aoFechar={() => setMesaAberta(false)}
+              pratos={pratos}
+              inicial={pratos.find((prato) => prato.nome === pratoDeDestaque(pratos, restaurante).nome)?.id}
+            />
+          </>
+        ) : null}
 
         <View style={estilos.linhaDoTitulo}>
           <View style={[estilos.grupo, estilos.ocuparTudo]}>
